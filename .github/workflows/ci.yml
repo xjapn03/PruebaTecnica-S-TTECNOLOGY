@@ -63,8 +63,12 @@ jobs:
           dotnet sonarscanner begin \
             /k:"${{ env.SONAR_PROJECT_KEY }}" \
             /o:"${{ env.SONAR_ORGANIZATION }}" \
+            /n:"Juan" \
             /d:sonar.token="$SONAR_TOKEN" \
-            /d:sonar.host.url="https://sonarcloud.io"
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.cs.opencover.reportsPaths="**/TestResults/**/coverage.opencover.xml" \
+            /d:sonar.coverage.exclusions="**/Program.cs,tests/**" \
+            /d:sonar.exclusions="**/bin/**,**/obj/**,**/*.g.cs,**/Migrations/**,**/Program.cs,**/.github/**,**/TestResults/**"
 
       - name: Build
         run: dotnet build --no-restore --configuration Release
