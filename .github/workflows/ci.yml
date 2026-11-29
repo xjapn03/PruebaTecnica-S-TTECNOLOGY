@@ -232,7 +232,7 @@ jobs:
   publish-images:
     name: Publish container images
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    needs: [build-test-sonar, newman-e2e]
+    needs: [build-test-sonar, docker-build, newman-e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
