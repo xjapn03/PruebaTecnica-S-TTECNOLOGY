@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using PruebaTecnica.Application.DTOs;
+using PruebaTecnica.Application.Interfaces;
 using PruebaTecnica.Application.Services;
 using PruebaTecnica.Application.Validators;
 
@@ -12,6 +13,7 @@ public static class ApplicationServiceCollectionExtensions
     {
         services.AddScoped<IValidator<IProductoRequest>, ProductoRequestValidator>();
         services.AddScoped<ProductoService>();
+        services.AddScoped<IAuthService, AuthService>();
 
         return services;
     }
