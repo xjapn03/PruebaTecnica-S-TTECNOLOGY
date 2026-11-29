@@ -76,9 +76,9 @@ Verificación final del repositorio antes de `develop -> main`.
 | Entrega | #28 | Colección Postman, environment y evidencias |
 | Entrega continua | #29 | Artefactos TRX/cobertura/Newman, GHCR y releases |
 
-Los PR de las fases 0–9, el fix de semillas, la entrega Postman y el pipeline de release se
-fusionaron con checks verdes. El PR #26 (release) sigue abierto: no se fusiona hasta validar el
-pipeline de release en `develop`.
+Los PR de las fases 0–9, el fix de semillas y la entrega Postman se fusionaron con checks verdes.
+El pipeline de release está en #29, listo para fusionar. El PR #26 (release) sigue abierto: no se
+fusiona hasta que #29 esté en `develop` y el pipeline quede validado.
 
 ## 8. Decisiones conscientes
 
