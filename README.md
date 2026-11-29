@@ -133,10 +133,10 @@ La tabla `Productos` es la única entidad del alcance. La eliminación es lógic
 
 ---
 
-## Autenticación
+## Autenticación (planificada, Fase 5)
 
-> Planificada para la Fase 5. Hoy las escrituras son públicas en el entorno de desarrollo y las
-> lecturas son públicas por diseño.
+> Planificada para la Fase 5. Hoy las escrituras son públicas; la protección llega con esa fase y
+> las lecturas son públicas por diseño.
 
 Las lecturas son públicas. Las escrituras requerirán un JWT emitido por `POST /api/auth/token`.
 
