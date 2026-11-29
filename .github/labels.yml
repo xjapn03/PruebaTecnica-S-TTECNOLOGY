@@ -1,0 +1,36 @@
+# Source of truth for repository labels.
+# Apply them with the GitHub CLI:
+#   while read -r name color description; do gh label create "$name" --color "$color" --description "$description" || true; done <<'EOF'
+#   type: feature 0E8A16 New functionality
+#   EOF
+
+- name: "type: feature"
+  color: "0E8A16"
+  description: "New functionality"
+- name: "type: bug"
+  color: "D73A4A"
+  description: "Defect or regression"
+- name: "type: test"
+  color: "1D76DB"
+  description: "Tests and coverage"
+- name: "type: security"
+  color: "B60205"
+  description: "Hardening, SAST, OWASP"
+- name: "type: ci/cd"
+  color: "5319E7"
+  description: "Pipelines, Docker, quality gates"
+- name: "type: docs"
+  color: "0075CA"
+  description: "README and documentation"
+- name: "priority: high"
+  color: "E99695"
+  description: "Blocking"
+- name: "priority: medium"
+  color: "FBCA04"
+  description: "Important"
+- name: "priority: low"
+  color: "C2E0C6"
+  description: "Optional"
+- name: "status: blocked"
+  color: "000000"
+  description: "External dependency"
