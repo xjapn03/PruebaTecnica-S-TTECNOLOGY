@@ -1,0 +1,63 @@
+# Checklist de entrega
+
+Verificación final del repositorio antes de `develop -> main`.
+
+## 1. Calidad y pruebas
+
+- [x] `dotnet build -c Release`: 0 warnings, 0 errors.
+- [x] 112 pruebas: 64 unitarias, 34 de contrato y 14 de integración con SQL Server 2022.
+- [x] Quality gate de SonarCloud en verde en todos los PR.
+- [x] `dotnet list package --vulnerable --include-transitive` sin dependencias vulnerables.
+- [x] Gitleaks sobre el historial sin hallazgos; CodeQL para C# en verde.
+- [x] Actions de GitHub fijadas por SHA; Dependabot las mantiene actualizadas.
+
+## 2. Ejecución reproducible
+
+- [x] `cp .env.example .env` y completar `MSSQL_SA_PASSWORD`, `MSSQL_APP_PASSWORD` y `Security__JwtKey`.
+- [x] `docker compose up -d --build` deja `sqlserver` healthy, `db-init` con exit 0 y `api` arriba.
+- [x] `GET /health` devuelve 200 y `GET /swagger/index.html` devuelve 200.
+- [x] `POST /api/auth/token` con `admin` / `Admin123!` devuelve un JWT.
+- [x] `POST /api/productos` con token devuelve 201 y `Location`.
+- [x] `DELETE /api/productos/{id}` devuelve 204; el `GET` posterior devuelve 404 y la fila conserva `Activo = 0`.
+- [x] `docker compose down -v` no deja contenedores ni volumen.
+
+## 3. Seguridad
+
+- [x] Sin secretos versionados; `.env` está en `.gitignore`.
+- [x] JWT HS256 con `iss`, `aud`, `exp`, `nbf`, firma y `ValidAlgorithms` estricto.
+- [x] Rate limit de 10 solicitudes por minuto en `/api/auth/token`.
+- [x] `AllowedHosts` por entorno, HTTPS/HSTS configurable y Swagger con flag.
+- [x] Login de aplicación `pruebatecnica_app` con `SELECT`, `INSERT` y `UPDATE` sobre `dbo.Productos` y `DENY DELETE`; `sa` solo para `db-init`.
+- [x] 500 genérico sin stack traces ni detalles de SQL Server.
+- [x] Gitleaks con allowlist explícita para credenciales demo y fixtures de prueba.
+
+## 4. Trazabilidad
+
+- [x] Requisitos RF/RS/RNF en `docs/requirements/` con issue y estado.
+- [x] Épica #15 con fases, PRs y hardening.
+- [x] Decisiones abiertas registradas: RF-06, zona horaria, semillas, precio y Swagger.
+
+## 5. Pull requests
+
+| Fase | PR | Tema |
+|---|---|---|
+| 0 | #11 | Bootstrap, arquitectura y CI |
+| 1 | #12 | Dominio y pruebas |
+| 2 | #13 | Application y validación |
+| 3 | #14 | Infrastructure y `database.sql` |
+| 4 | #16 | API, ProblemDetails y Swagger |
+| 5 | #20 | JWT y rate limit |
+| 6 | #21 | Testcontainers con SQL Server 2022 |
+| 7 | #22 | Docker, `db-init` y Compose |
+| 8 | #11 | SonarCloud y gate de dependencias (incluido en el bootstrap) |
+| 9 | #25 | Documentación final y checklist |
+
+Todos los PR se fusionaron con checks verdes y validación del propietario del repositorio.
+
+## 6. Decisiones conscientes
+
+- RF-06 (`?incluirInactivos`) queda como decisión abierta; el enunciado no lo exige.
+- El Compose local sirve HTTP en `8080` con `Security__RequireHttps=false`; en producción TLS se
+  termina en un proxy inverso o se habilita el flag con un certificado válido.
+- `TrustServerCertificate=True` es una comodidad local; producción usa un certificado confiable y
+  `Encrypt=True;TrustServerCertificate=False`.
