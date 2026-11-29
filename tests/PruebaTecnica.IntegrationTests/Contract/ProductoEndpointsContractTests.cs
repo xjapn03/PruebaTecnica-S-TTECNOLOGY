@@ -14,7 +14,7 @@ public sealed class ProductoEndpointsContractTests : IClassFixture<ApiFactory>
     {
         _factory = factory;
         _factory.ResetDatabase();
-        _client = factory.CreateClient();
+        _client = factory.CreateAuthenticatedClient();
     }
 
     [Fact]

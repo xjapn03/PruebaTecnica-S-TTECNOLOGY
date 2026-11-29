@@ -13,7 +13,7 @@ public sealed class ErrorHandlingContractTests
     {
         // Arrange
         using var factory = new ApiFactory(environment);
-        using var client = factory.CreateClient();
+        using var client = factory.CreateAuthenticatedClient();
         using var content = new StringContent("{\"nombre\":", Encoding.UTF8, "application/json");
 
         // Act

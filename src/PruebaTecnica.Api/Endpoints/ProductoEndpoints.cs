@@ -32,6 +32,7 @@ public static class ProductoEndpoints
                 return Results.Created($"/api/productos/{producto.Id}", producto);
             })
             .WithName("CrearProducto")
+            .RequireAuthorization()
             .Produces<ProductoDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
@@ -41,6 +42,7 @@ public static class ProductoEndpoints
                 return Results.Ok(producto);
             })
             .WithName("ActualizarProducto")
+            .RequireAuthorization()
             .Produces<ProductoDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -51,6 +53,7 @@ public static class ProductoEndpoints
                 return Results.NoContent();
             })
             .WithName("EliminarProducto")
+            .RequireAuthorization()
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound);
 

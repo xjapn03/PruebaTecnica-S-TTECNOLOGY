@@ -41,6 +41,10 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 StatusCodes.Status400BadRequest,
                 "Solicitud inválida",
                 domain.Message),
+            UnauthorizedException unauthorized => (
+                StatusCodes.Status401Unauthorized,
+                "No autorizado",
+                unauthorized.Message),
             BadHttpRequestException or JsonException => (
                 StatusCodes.Status400BadRequest,
                 "Solicitud inválida",
