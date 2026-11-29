@@ -3,6 +3,11 @@ namespace PruebaTecnica.IntegrationTests.Integration;
 [Collection(SqlServerCollection.Name)]
 public sealed class DatabaseScriptTests : IAsyncLifetime
 {
+    private static readonly string[] ExpectedColumns =
+    {
+        "Id", "Nombre", "Descripcion", "Precio", "Stock", "Activo", "FechaCreacion"
+    };
+
     private readonly SqlServerFixture _fixture;
 
     public DatabaseScriptTests(SqlServerFixture fixture)
@@ -43,8 +48,6 @@ public sealed class DatabaseScriptTests : IAsyncLifetime
         var columns = await _fixture.GetColumnNamesAsync();
 
         // Assert
-        Assert.Equal(
-            new[] { "Id", "Nombre", "Descripcion", "Precio", "Stock", "Activo", "FechaCreacion" },
-            columns);
+        Assert.Equal(ExpectedColumns, columns);
     }
 }
