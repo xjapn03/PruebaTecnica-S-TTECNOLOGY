@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Routing;
 using PruebaTecnica.Api.Endpoints;
 using PruebaTecnica.Api.Errors;
 using PruebaTecnica.Api.Middleware;
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

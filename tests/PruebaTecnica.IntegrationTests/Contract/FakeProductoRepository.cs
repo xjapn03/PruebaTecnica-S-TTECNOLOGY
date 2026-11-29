@@ -1,15 +1,22 @@
 using PruebaTecnica.Application.Interfaces;
 using PruebaTecnica.Domain.Entities;
 
-namespace PruebaTecnica.IntegrationTests.Api;
+namespace PruebaTecnica.IntegrationTests.Contract;
 
-internal sealed class FakeProductoRepository : IProductoRepository
+public sealed class FakeProductoRepository : IProductoRepository
 {
     private readonly List<Producto> _productos = [];
     private int _nextId;
 
+    public bool ThrowOnList { get; set; }
+
     public Task<IReadOnlyList<Producto>> ListarActivosAsync(CancellationToken ct = default)
     {
+        if (ThrowOnList)
+        {
+            throw new InvalidOperationException("database password leaked");
+        }
+
         IReadOnlyList<Producto> activos = _productos
             .Where(producto => producto.Activo)
             .OrderBy(producto => producto.Id)
@@ -40,5 +47,6 @@ internal sealed class FakeProductoRepository : IProductoRepository
     {
         _productos.Clear();
         _nextId = 0;
+        ThrowOnList = false;
     }
 }

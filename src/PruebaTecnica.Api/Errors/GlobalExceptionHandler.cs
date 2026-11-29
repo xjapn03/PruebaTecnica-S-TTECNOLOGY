@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -40,6 +41,10 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 StatusCodes.Status400BadRequest,
                 "Solicitud inválida",
                 domain.Message),
+            BadHttpRequestException or JsonException => (
+                StatusCodes.Status400BadRequest,
+                "Solicitud inválida",
+                "La solicitud no es válida."),
             _ => (
                 StatusCodes.Status500InternalServerError,
                 "Error interno",
