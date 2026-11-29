@@ -72,13 +72,13 @@ Verificación final del repositorio antes de `develop -> main`.
 | 8 | #11 | SonarCloud y gate de dependencias (incluido en el bootstrap) |
 | 9 | #25 | Documentación final y checklist |
 | Fix | #27 | Semillas alineadas al enunciado |
-| Release | #26 | `develop` → `main` (abierto; pendiente de validación manual) |
+| Release | #26 | `develop` → `main` (pendiente de merge y tag `v1.0.0`) |
 | Entrega | #28 | Colección Postman, environment y evidencias |
 | Entrega continua | #29 | Artefactos TRX/cobertura/Newman, GHCR y releases |
 
-Los PR de las fases 0–9, el fix de semillas y la entrega Postman se fusionaron con checks verdes.
-El pipeline de release está en #29, listo para fusionar. El PR #26 (release) sigue abierto: no se
-fusiona hasta que #29 esté en `develop` y el pipeline quede validado.
+Los PR de las fases 0–9, el fix de semillas, la entrega Postman y el pipeline de release (#29) se
+fusionaron con checks verdes. El PR #26 queda pendiente de fusionar a `main` y de crear el tag
+`v1.0.0`.
 
 ## 8. Decisiones conscientes
 

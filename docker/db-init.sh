@@ -14,7 +14,7 @@ for attempt in $(seq 1 30); do
     break
   fi
 
-  if [ "$attempt" -eq 30 ]; then
+  if [[ "$attempt" -eq 30 ]]; then
     echo "SQL Server did not become ready in time." >&2
     exit 1
   fi

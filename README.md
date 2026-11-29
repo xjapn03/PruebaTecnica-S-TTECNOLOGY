@@ -124,7 +124,7 @@ sequenceDiagram
 ```mermaid
 erDiagram
     PRODUCTOS {
-        int Id PK
+        int Id PK "IDENTITY(1,1), PK_Productos"
         varchar Nombre "varchar(100), obligatorio"
         varchar Descripcion "varchar(500), opcional"
         decimal Precio "decimal(18,2), mayor que 0"
@@ -133,6 +133,16 @@ erDiagram
         datetime FechaCreacion "default GETUTCDATE()"
     }
 ```
+
+| Campo | Tipo | Restricción |
+|---|---|---|
+| `Id` | `INT` | `PRIMARY KEY`, `IDENTITY(1,1)` |
+| `Nombre` | `VARCHAR(100)` | `NOT NULL` |
+| `Descripcion` | `VARCHAR(500)` | `NULL` |
+| `Precio` | `DECIMAL(18,2)` | `NOT NULL`, mayor que 0 |
+| `Stock` | `INT` | `NOT NULL`, no negativo |
+| `Activo` | `BIT` | `NOT NULL`, default `1` |
+| `FechaCreacion` | `DATETIME` | `NOT NULL`, default `GETUTCDATE()` |
 
 La tabla `Productos` es la única entidad del alcance. La eliminación es lógica: nunca se ejecuta
 `DELETE FROM`; se actualiza `Activo = 0`.
@@ -298,15 +308,18 @@ El archivo `database.sql` crea la base `PruebaTecnica`, la tabla `Productos` y l
 Es idempotente y es la fuente canónica del esquema.
 
 ```sql
-CREATE TABLE Productos
+CREATE TABLE dbo.Productos
 (
-    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Id INT IDENTITY(1, 1) NOT NULL
+        CONSTRAINT PK_Productos PRIMARY KEY,
     Nombre VARCHAR(100) NOT NULL,
     Descripcion VARCHAR(500) NULL,
-    Precio DECIMAL(18,2) NOT NULL,
+    Precio DECIMAL(18, 2) NOT NULL,
     Stock INT NOT NULL,
-    Activo BIT NOT NULL DEFAULT 1,
-    FechaCreacion DATETIME NOT NULL DEFAULT GETUTCDATE()
+    Activo BIT NOT NULL
+        CONSTRAINT DF_Productos_Activo DEFAULT (1),
+    FechaCreacion DATETIME NOT NULL
+        CONSTRAINT DF_Productos_FechaCreacion DEFAULT (GETUTCDATE())
 );
 ```
 
