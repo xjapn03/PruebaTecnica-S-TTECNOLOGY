@@ -41,13 +41,23 @@ Verificación final del repositorio antes de `develop -> main`.
 - [x] 500 genérico sin stack traces ni detalles de SQL Server.
 - [x] Gitleaks con allowlist explícita para credenciales demo y fixtures de prueba.
 
-## 5. Trazabilidad
+## 5. Entrega continua
+
+- [x] El CI publica `test-results` (TRX), `coverage`, `coverage-report` (HTML) y `newman-report`.
+- [x] El job `newman-e2e` levanta el Compose, espera `/health` y ejecuta la colección completa.
+- [x] `docker-compose.release.yml` usa imágenes de GHCR y pasa `docker compose config`.
+- [x] `publish-images` publica la API y `db-init` en GHCR con SBOM y provenance.
+- [x] El job `release` adjunta evidencias, cobertura, Newman, Compose y digests en cada tag `v*`.
+- [ ] Primer tag `v1.0.0` pendiente después de fusionar #26 a `main`.
+- [ ] Packages de GHCR marcadas como públicas si el evaluador debe descargarlas sin login.
+
+## 6. Trazabilidad
 
 - [x] Requisitos RF/RS/RNF en `docs/requirements/` con issue y estado.
 - [x] Épica #15 con fases, PRs y hardening.
-- [x] Decisiones abiertas registradas: RF-06, zona horaria, semillas, precio, Swagger y Postman.
+- [x] Decisiones abiertas registradas: RF-06, zona horaria, semillas, precio, Swagger, Postman y CD.
 
-## 6. Pull requests
+## 7. Pull requests
 
 | Fase | PR | Tema |
 |---|---|---|
@@ -64,12 +74,13 @@ Verificación final del repositorio antes de `develop -> main`.
 | Fix | #27 | Semillas alineadas al enunciado |
 | Release | #26 | `develop` → `main` (abierto; pendiente de validación manual) |
 | Entrega | #28 | Colección Postman, environment y evidencias |
+| Entrega continua | #29 | Artefactos TRX/cobertura/Newman, GHCR y releases |
 
-Los PR de las fases 0–9 y el fix de semillas se fusionaron con checks verdes y validación del
-propietario. El PR #26 (release) sigue abierto: no se fusiona hasta completar la validación manual,
-añadir las capturas y recibir la decisión del propietario.
+Los PR de las fases 0–9, el fix de semillas y la entrega Postman se fusionaron con checks verdes.
+El pipeline de release está en #29, listo para fusionar. El PR #26 (release) sigue abierto: no se
+fusiona hasta que #29 esté en `develop` y el pipeline quede validado.
 
-## 7. Decisiones conscientes
+## 8. Decisiones conscientes
 
 - RF-06 (`?incluirInactivos`) queda como decisión abierta; el enunciado no lo exige.
 - El Compose local sirve HTTP en `8080` con `Security__RequireHttps=false`; en producción TLS se
@@ -79,3 +90,6 @@ añadir las capturas y recibir la decisión del propietario.
 - La colección Postman usa las credenciales demo (`admin` / `Admin123!`) en el environment y guarda
   el JWT y el id creado en variables de colección; no se versionan tokens reales.
 - Las capturas se guardan en `docs/evidence/` y la galería está integrada en el README.
+- La entrega continua publica imágenes en GHCR, artefactos y un release por tag; no despliega a un
+  servidor porque la prueba no define un entorno destino.
+- `latest` se publica solo desde `main`; los tags `v*` generan versiones semver y releases.

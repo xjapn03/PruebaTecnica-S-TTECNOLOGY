@@ -1,5 +1,7 @@
 # Prueba Técnica — CRUD de Productos (.NET 10 + SQL Server)
 
+[![CI](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/actions/workflows/ci.yml)
+
 API REST para la gestión de productos con eliminación lógica, validaciones de negocio,
 autenticación JWT en las escrituras y un pipeline de calidad y seguridad automatizado.
 
@@ -26,6 +28,7 @@ Requisitos versionados: [`docs/requirements/`](docs/requirements/README.md).
 | Autenticación | JWT Bearer (HMAC-SHA256), PBKDF2 y rate limit |
 | Pruebas | xUnit; Testcontainers con SQL Server 2022 real |
 | Prueba manual | Postman: colección y environment en [`postman/`](postman/README.md) |
+| Entrega continua | GHCR, artefactos de pruebas/Newman y GitHub Releases |
 | Calidad y seguridad | SonarCloud, `dotnet list package --vulnerable` |
 | Base de datos | SQL Server 2022; Docker Compose |
 | CI/CD | GitHub Actions |
@@ -34,7 +37,10 @@ Requisitos versionados: [`docs/requirements/`](docs/requirements/README.md).
 
 ## Arquitectura
 
-Clean Architecture pragmática con la regla de dependencias apuntando al dominio.
+Clean Architecture pragmática con la regla de dependencias apuntando al dominio: el dominio no
+conoce EF Core ni HTTP, Application orquesta los casos de uso, Infrastructure encapsula SQL Server,
+JWT y hashing, y Api compone el pipeline y los endpoints. Esa separación permite probar las reglas
+sin base de datos y sustituir adaptadores sin tocar el negocio.
 
 ```mermaid
 flowchart TD
@@ -138,6 +144,61 @@ confiable y `Encrypt=True;TrustServerCertificate=False`.
 
 > El enunciado usa `GETDATE()`. La implementación usa UTC (`GETUTCDATE()` y `DateTime.UtcNow`) para
 > evitar ambigüedad horaria; la desviación está registrada en `docs/requirements/README.md`.
+
+---
+
+## Endpoints
+
+Todas las rutas de negocio viven bajo `/api`. Las lecturas son públicas y las escrituras requieren
+el JWT emitido por `POST /api/auth/token`; `/health` queda fuera del contrato de negocio.
+
+| Método | Ruta | Auth | Resultado | Descripción |
+|---|---|---|---|---|
+| POST | `/api/auth/token` | Público | `200` / `401` | Emite un JWT válido por 60 minutos |
+| GET | `/api/productos` | Público | `200` | Lista productos activos |
+| GET | `/api/productos/{id}` | Público | `200` / `404` | Obtiene un producto activo |
+| POST | `/api/productos` | JWT | `201` + `Location` / `400` / `401` | Crea un producto |
+| PUT | `/api/productos/{id}` | JWT | `200` / `400` / `401` / `404` | Actualiza un producto activo |
+| DELETE | `/api/productos/{id}` | JWT | `204` / `401` / `404` | Eliminación lógica (`Activo = 0`) |
+| GET | `/health` | Público | `200` | Estado del servicio |
+
+---
+
+## Estructura del repositorio
+
+El código de producción (`src/`), las pruebas (`tests/`) y los artefactos de entrega (`docs/` y
+`postman/`) están separados para que la regla de dependencias sea verificable y para que el
+evaluador encuentre rápido cada pieza:
+
+- `src/`: cuatro proyectos, una capa por proyecto (Domain, Application, Infrastructure y Api).
+- `tests/`: unitarias y de integración; las de contrato usan un repositorio fake y las de integración
+  levantan SQL Server 2022 real con Testcontainers.
+- `docs/` y `postman/`: requisitos, checklist, evidencias y la validación manual reproducible.
+
+```text
+.
+├── .github/                 # CI, plantillas de issues y PR, labels, dependabot
+├── docker/                  # Script de inicialización de la base
+├── docs/
+│   ├── evidence/            # Capturas de validación manual
+│   └── requirements/        # Requisitos funcionales, seguridad y decisiones
+├── postman/                 # Colección y environment para la validación manual
+├── src/
+│   ├── PruebaTecnica.Domain/
+│   ├── PruebaTecnica.Application/
+│   ├── PruebaTecnica.Infrastructure/
+│   └── PruebaTecnica.Api/
+├── tests/
+│   ├── PruebaTecnica.UnitTests/
+│   └── PruebaTecnica.IntegrationTests/   # Contract/ + Integration/ (Testcontainers)
+├── database.sql
+├── gitleaks.toml
+├── Dockerfile
+├── Dockerfile.dbinit
+├── docker-compose.yml
+├── docker-compose.release.yml
+└── PruebaTecnica.sln
+```
 
 ---
 
@@ -305,19 +366,7 @@ La cadena de conexión se inyecta por configuración, nunca se commitea:
 
 ---
 
-## Endpoints
-
-| Método | Ruta | Auth | Descripción |
-|---|---|---|---|
-| POST | `/api/auth/token` | Público | Emite un JWT válido por 60 minutos |
-| GET | `/api/productos` | Público | Lista productos activos |
-| GET | `/api/productos/{id}` | Público | Obtiene un producto activo |
-| POST | `/api/productos` | JWT | Crea un producto |
-| PUT | `/api/productos/{id}` | JWT | Actualiza un producto activo |
-| DELETE | `/api/productos/{id}` | JWT | Eliminación lógica |
-| GET | `/health` | Público | Estado del servicio |
-
-### Probar con Postman
+## Probar con Postman
 
 La vía recomendada para la validación manual es la colección incluida; no requiere editar requests
 ni escribir comandos.
@@ -342,7 +391,9 @@ ni escribir comandos.
 La guía completa de importación, orden, rate limit y solución de problemas está en
 [`postman/README.md`](postman/README.md).
 
-### Ejemplo de uso con curl
+---
+
+## Ejemplo de uso con curl
 
 ```bash
 # 1. Obtener token
@@ -378,10 +429,11 @@ respuesta completa es un `ProblemDetails` que añade `title`, `status`, `detail`
 }
 ```
 
-### Evidencia de ejecución
+---
+
+## Evidencia de ejecución
 
 Todas las capturas corresponden a una ejecución real sobre `docker compose` con SQL Server 2022.
-Haz clic en cualquier imagen para verla en tamaño completo.
 
 **Autenticación y CRUD**
 
@@ -442,76 +494,71 @@ API real y sirve como evidencia de validación manual.
 
 ## CI/CD
 
-El workflow `.github/workflows/ci.yml` se ejecuta en `main` y `develop`, y en cada Pull Request:
+El workflow `.github/workflows/ci.yml` se ejecuta en cada Pull Request, en `main` y `develop`, y en
+los tags `v*`.
 
-1. Restaura y compila la solución con .NET 10.
-2. Ejecuta las pruebas unitarias, de contrato y de integración (Testcontainers con SQL Server 2022)
-   con cobertura en formato OpenCover.
-3. Publica el análisis en SonarCloud (`SONAR_TOKEN` como secreto de GitHub).
-4. Falla si `dotnet list package --vulnerable --include-transitive` encuentra dependencias vulnerables.
-5. Ejecuta Gitleaks sobre el historial (`.github/workflows/secrets.yml`) y CodeQL sobre C#
-   (`.github/workflows/codeql.yml`).
+| Job | Cuándo | Qué hace |
+|---|---|---|
+| `build-test-sonar` | Siempre | Compila, ejecuta las 113 pruebas, genera TRX y cobertura, publica SonarCloud y falla ante dependencias vulnerables. |
+| `docker-build` | Siempre | Construye las imágenes de la API y de `db-init` y valida los dos Compose. |
+| `newman-e2e` | Siempre | Levanta el stack con Compose, espera `/health` y ejecuta la colección Postman completa con Newman. |
+| `publish-images` | Push a `main` o tag `v*` | Publica `pruebatecnica-api` y `pruebatecnica-dbinit` en GHCR con SBOM y provenance. |
+| `release` | Tag `v*` | Crea el release de GitHub y adjunta evidencias, cobertura y digests. |
 
-Un job adicional, `docker-build`, construye las imágenes de la API y de `db-init` y valida la
-sintaxis de `docker-compose.yml`. Todas las actions de los workflows están fijadas por SHA y
-Dependabot las mantiene actualizadas.
+Gitleaks (`.github/workflows/secrets.yml`) y CodeQL (`.github/workflows/codeql.yml`) cubren el
+análisis de secretos y de código. Todas las actions están fijadas por SHA y Dependabot las mantiene
+actualizadas.
 
----
+### Artefactos
 
-## Estructura del repositorio
+Cada ejecución de `ci.yml` publica:
 
-```text
-.
-├── .github/                 # CI, plantillas de issues y PR, labels, dependabot
-├── docker/                  # Script de inicialización de la base
-├── docs/
-│   ├── evidence/            # Capturas de validación manual
-│   └── requirements/        # Requisitos funcionales, seguridad y decisiones
-├── postman/                 # Colección y environment para la validación manual
-├── src/
-│   ├── PruebaTecnica.Domain/
-│   ├── PruebaTecnica.Application/
-│   ├── PruebaTecnica.Infrastructure/
-│   └── PruebaTecnica.Api/
-├── tests/
-│   ├── PruebaTecnica.UnitTests/
-│   └── PruebaTecnica.IntegrationTests/   # Contract/ + Integration/ (Testcontainers)
-├── database.sql
-├── gitleaks.toml
-├── Dockerfile
-├── Dockerfile.dbinit
-├── docker-compose.yml
-└── PruebaTecnica.sln
+| Artefacto | Contenido |
+|---|---|
+| `test-results` | Resultados TRX de unitarias, contrato e integración. |
+| `coverage` | Cobertura OpenCover usada por SonarCloud. |
+| `coverage-report` | Reporte HTML completo y resumen de cobertura. |
+| `newman-report` | Resultado de la colección Postman en JSON y HTML. |
+| `image-digests` | Digests de las imágenes publicadas en GHCR. |
+
+Se descargan desde la pestaña **Actions** del workflow o desde el release.
+
+### Imágenes y release
+
+En cada push a `main` y en cada tag `v*` se publican:
+
+- `ghcr.io/xjapn03/pruebatecnica-api`
+- `ghcr.io/xjapn03/pruebatecnica-dbinit`
+
+Tags de imagen: `latest` en `main`, `1.0.0` y `1.0` en tags, y `sha-<commit>` en ambos casos.
+
+Para crear un release:
+
+```bash
+git tag -a v1.0.0 -m "PruebaTecnica v1.0.0"
+git push origin v1.0.0
 ```
+
+El workflow crea el release con notas generadas y adjunta el paquete de evidencias
+(`release-evidence-v1.0.0.tar.gz`), `docker-compose.release.yml`, el reporte Newman, el reporte HTML
+de cobertura (`coverage-report-v1.0.0.zip`) y los digests de las imágenes.
+
+Para levantar la versión publicada:
+
+```bash
+IMAGE_TAG=1.0.0 docker compose -f docker-compose.release.yml up -d
+```
+
+El Compose de release usa las imágenes de GHCR en lugar de compilar localmente.
 
 ---
 
 ## Estrategia de ramas
 
-GitFlow ligero: `feature/*` hacia `develop`, y `develop` hacia `main` mediante Pull Request aprobado.
-
-```mermaid
-gitGraph
-    commit id: "initial"
-    branch develop
-    checkout develop
-    commit id: "phase-0"
-    branch "feature/productos-crud"
-    checkout "feature/productos-crud"
-    commit id: "feat(domain)"
-    commit id: "feat(api)"
-    checkout develop
-    merge "feature/productos-crud" id: "PR approved"
-    checkout main
-    merge develop id: "release"
-```
-
-Reglas:
+GitFlow ligero: `feature/*` hacia `develop` y `develop` hacia `main` mediante Pull Request.
 
 - `main` y `develop` están protegidas: no se permite push directo.
 - Los commits siguen Conventional Commits en inglés.
-- Los Pull Requests incluyen checklist de seguridad y requieren validación humana.
-- El autor nunca fusiona su propio Pull Request.
 
 ---
 
@@ -527,6 +574,7 @@ Reglas:
 - [x] Fase 7 — Docker y Docker Compose.
 - [x] Fase 8 — SonarCloud y gate de dependencias (entregado con la Fase 0, PR #11).
 - [x] Fase 9 — Documentación final y artefactos de GitHub.
+- [x] Entrega continua — TRX, cobertura HTML, Newman, imágenes GHCR y release por tag.
 
 La lista de verificación final está en
 [`docs/delivery-checklist.md`](docs/delivery-checklist.md).

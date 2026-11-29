@@ -1,27 +1,26 @@
-## What changes
+## Qué cambia
 
 -
 
-## Why
+## Por qué
 
-<!-- Reference the issue and the business rule or security concern this addresses. -->
+<!-- Referencia el issue y la regla de negocio o problema de seguridad que resuelve. -->
 
 Implements: RF-xx, RS-xx
 
 Closes #
 
-## How to test
+## Cómo probar
 
 1.
 2.
 
 ## Checklist
 
-- [ ] Unit/integration tests added or updated
-- [ ] `dotnet build` and `dotnet test` pass locally
-- [ ] Postman collection/environment updated and run end-to-end (if the HTTP contract changed)
-- [ ] No secrets, credentials or connection strings in the diff
-- [ ] OpenAPI/Swagger updated if any contract changed
-- [ ] SonarCloud analysis reviewed (no new critical issues)
-- [ ] Vulnerable dependencies checked (`dotnet list package --vulnerable --include-transitive`)
-- [ ] Human validation completed before merging (the author never merges)
+- [ ] Pruebas unitarias o de integración añadidas o actualizadas
+- [ ] `dotnet build` y `dotnet test` pasan en local
+- [ ] Colección y environment de Postman actualizados y ejecutados de extremo a extremo (si cambió el contrato HTTP)
+- [ ] Sin secretos, credenciales ni cadenas de conexión en el diff
+- [ ] OpenAPI/Swagger actualizado si cambió el contrato
+- [ ] SonarCloud revisado (sin issues críticos nuevos)
+- [ ] Dependencias vulnerables revisadas (`dotnet list package --vulnerable --include-transitive`)
