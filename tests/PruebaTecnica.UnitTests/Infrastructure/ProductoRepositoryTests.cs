@@ -21,7 +21,7 @@ public sealed class ProductoRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task ListarActivosAsync_returns_only_active_products_ordered_by_id()
+    public async Task ListarAsync_without_inactive_returns_only_active_products_ordered_by_id()
     {
         // Arrange
         var activo = Producto.Crear("Activo", null, 10m, 1);
@@ -31,11 +31,31 @@ public sealed class ProductoRepositoryTests : IDisposable
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _repository.ListarActivosAsync();
+        var result = await _repository.ListarAsync(incluirInactivos: false);
 
         // Assert
         var producto = Assert.Single(result);
         Assert.Equal("Activo", producto.Nombre);
+    }
+
+    [Fact]
+    public async Task ListarAsync_with_inactive_returns_all_products_ordered_by_id()
+    {
+        // Arrange
+        var activo = Producto.Crear("Activo", null, 10m, 1);
+        var inactivo = Producto.Crear("Inactivo", null, 20m, 2);
+        inactivo.Desactivar();
+        await _context.Productos.AddRangeAsync(activo, inactivo);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repository.ListarAsync(incluirInactivos: true);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Activo", result[0].Nombre);
+        Assert.Equal("Inactivo", result[1].Nombre);
+        Assert.False(result[1].Activo);
     }
 
     [Fact]
@@ -125,7 +145,7 @@ public sealed class ProductoRepositoryTests : IDisposable
 
         // Act
         await _repository.ActualizarAsync(tracked);
-        var activos = await _repository.ListarActivosAsync();
+        var activos = await _repository.ListarAsync(incluirInactivos: false);
 
         // Assert
         Assert.Empty(activos);

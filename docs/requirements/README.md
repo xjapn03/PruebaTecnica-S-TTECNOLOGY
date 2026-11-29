@@ -16,11 +16,11 @@ identificador estable, un criterio de aceptación verificable, el issue que lo i
 - [Requisitos funcionales](functional.md)
 - [Seguridad y no funcionales](security.md)
 
-## Decisiones abiertas
+## Decisiones y desviaciones
 
-1. **RF-06 — inactivos**: el enunciado permite mostrarlos si se solicita explícitamente. No se ha
-   implementado `?incluirInactivos`; queda como decisión abierta y, si se añade, debe evaluarse si
-   requiere autenticación.
+1. **RF-06 — inactivos**: implementado con `?incluirInactivos=true`; el parámetro exige JWT y, sin
+   él, el listado sigue mostrando solo productos activos. El acceso a `GET /{id}` no cambia y un
+   producto inactivo sigue devolviendo 404.
 2. **Zona horaria**: el enunciado usa `GETDATE()`. La implementación usa UTC
    (`GETUTCDATE()` y `DateTime.UtcNow`) para evitar ambigüedad horaria; es una desviación consciente
    y está documentada en el README.
@@ -35,6 +35,9 @@ identificador estable, un criterio de aceptación verificable, el issue que lo i
    `docs/evidence/` y no incluyen secretos.
 7. **Entrega continua**: RNF-04 publica imágenes en GHCR, TRX, cobertura HTML y reporte Newman; el
    release se crea con un tag `v*` y no despliega a un servidor.
+8. **Superficie de red**: SQL Server se publica solo en `127.0.0.1:1433` y `ForwardedHeaders` solo
+   acepta `X-Forwarded-*` desde loopback o desde las IPs de `Security:KnownProxies`.
+9. **Hashing**: PBKDF2-SHA256 exige un mínimo de 600.000 iteraciones al verificar y al arrancar.
 
 ## Trazabilidad
 

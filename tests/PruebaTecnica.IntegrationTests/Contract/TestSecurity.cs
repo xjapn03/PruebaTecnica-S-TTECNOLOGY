@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using PruebaTecnica.Application.Security;
 
 namespace PruebaTecnica.IntegrationTests.Contract;
 
@@ -12,7 +13,10 @@ public static class TestSecurity
     public const string User = "admin";
     public const string Password = "Admin123!";
 
-    public static readonly string PasswordHash = CreatePasswordHash(Password, "contract-test-salt", 100000);
+    public static readonly string PasswordHash = CreatePasswordHash(
+        Password,
+        "contract-test-salt",
+        PasswordHashPolicy.MinimumIterations);
 
     public static string CreateToken(
         string algorithm = "HS256",

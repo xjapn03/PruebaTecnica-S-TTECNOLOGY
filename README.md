@@ -160,12 +160,14 @@ confiable y `Encrypt=True;TrustServerCertificate=False`.
 ## Endpoints
 
 Todas las rutas de negocio viven bajo `/api`. Las lecturas son públicas y las escrituras requieren
-el JWT emitido por `POST /api/auth/token`; `/health` queda fuera del contrato de negocio.
+el JWT emitido por `POST /api/auth/token`; `/health` queda fuera del contrato de negocio. La única
+lectura protegida es el listado con `?incluirInactivos=true`.
 
 | Método | Ruta | Auth | Resultado | Descripción |
 |---|---|---|---|---|
 | POST | `/api/auth/token` | Público | `200` / `401` | Emite un JWT válido por 60 minutos |
 | GET | `/api/productos` | Público | `200` | Lista productos activos |
+| GET | `/api/productos?incluirInactivos=true` | JWT | `200` / `401` | Lista también los inactivos |
 | GET | `/api/productos/{id}` | Público | `200` / `404` | Obtiene un producto activo |
 | POST | `/api/productos` | JWT | `201` + `Location` / `400` / `401` | Crea un producto |
 | PUT | `/api/productos/{id}` | JWT | `200` / `400` / `401` / `404` | Actualiza un producto activo |
@@ -214,8 +216,10 @@ evaluador encuentre rápido cada pieza:
 
 ## Autenticación
 
-Las lecturas son públicas. Las escrituras requieren un JWT emitido por `POST /api/auth/token`.
-El endpoint de token tiene rate limit de ventana fija (10 solicitudes por minuto y por IP).
+Las lecturas son públicas, salvo `GET /api/productos?incluirInactivos=true`, que requiere JWT para
+no exponer productos eliminados lógicamente. Las escrituras requieren un JWT emitido por
+`POST /api/auth/token`. El endpoint de token tiene rate limit de ventana fija (10 solicitudes por
+minuto y por IP).
 
 ```mermaid
 sequenceDiagram
@@ -240,7 +244,8 @@ Controles aplicados:
 - Algoritmo fijado explícitamente (`ValidAlgorithms = [HmacSha256]`) para bloquear `alg:none` y la confusión de algoritmos.
 - Validación de `exp`, `nbf`, `iss`, `aud` y firma; `ClockSkew` reducido.
 - Clave de firma (`Security__JwtKey`, mínimo 32 bytes) fuera del repositorio.
-- Credenciales comparadas contra un hash PBKDF2 con `CryptographicOperations.FixedTimeEquals`.
+- Credenciales comparadas contra un hash PBKDF2-SHA256 con al menos 600.000 iteraciones y
+  `CryptographicOperations.FixedTimeEquals`; el arranque rechaza hashes por debajo del mínimo.
 - Rate limit de ventana fija sobre `/api/auth/token`.
 
 ---
@@ -268,6 +273,8 @@ flowchart LR
 | OpenAPI nativo + Swagger UI | .NET 10 genera el documento OpenAPI con `Microsoft.AspNetCore.OpenApi` (el enfoque actual del framework) y Swagger UI lo expone en `/swagger`, cumpliendo el requisito del enunciado sin un generador de documento de terceros. |
 | Sin CQRS ni MediatR | Añaden ceremonia sin valor para una sola entidad. |
 | JWT en lugar de API key | Tokens stateless con expiración corta, validación de claims y algoritmo fijado; alineado con el control de acceso de la vacante. |
+| PBKDF2-SHA256 con 600.000 iteraciones | Sigue la recomendación vigente de OWASP para contraseñas y el arranque rechaza hashes más débiles. |
+| `ForwardedHeaders` con allowlist | Detrás de un proxy, el rate limit necesita la IP real; solo se aceptan `X-Forwarded-*` de proxies configurados. |
 | SonarCloud + CodeQL como SAST | SonarCloud aporta calidad y cobertura; CodeQL añade análisis de flujo de datos específico de C#. |
 | Testcontainers con SQL Server 2022 | Las pruebas de integración validan el mismo motor y el `database.sql` entregable, no un proveedor en memoria. |
 | `database.sql` como fuente canónica | Requisito del enunciado. Se evita duplicar el esquema con migraciones de EF Core. |
@@ -281,11 +288,11 @@ flowchart LR
 
 | Riesgo | Mitigación actual |
 |---|---|
-| A01 Broken Access Control | JWT obligatorio en POST/PUT/DELETE; lecturas públicas; Swagger `Authorize` configurado. |
-| A02 Cryptographic Failures | HMAC-SHA256, clave de 32+ bytes fuera del repositorio y PBKDF2 para credenciales. |
+| A01 Broken Access Control | JWT obligatorio en POST/PUT/DELETE y en `?incluirInactivos=true`; lecturas públicas; Swagger `Authorize` configurado. |
+| A02 Cryptographic Failures | HMAC-SHA256, clave de 32+ bytes fuera del repositorio y PBKDF2-SHA256 con 600.000 iteraciones como mínimo. |
 | A03 Injection | EF Core con LINQ y consultas parametrizadas; sin concatenación de SQL. |
 | A04 Insecure Design | Invariantes en el dominio y validación de formato en DTOs. |
-| A05 Security Misconfiguration | ProblemDetails, 500 genérico sin stack traces, cabeceras de seguridad, `AllowedHosts` por entorno, HTTPS/HSTS configurable, Swagger con flag y login de aplicación con permisos mínimos. |
+| A05 Security Misconfiguration | ProblemDetails, 500 genérico sin stack traces, cabeceras de seguridad, `AllowedHosts` por entorno, HTTPS/HSTS configurable, `ForwardedHeaders` solo desde proxies conocidos, Swagger con flag, SQL Server en loopback y login de aplicación con permisos mínimos. |
 | A07 Identification and Authentication Failures | Token de 60 minutos, validación de firma/algoritmo/claims, errores genéricos y rate limit en `/api/auth/token`. |
 | A08 Software and Data Integrity Failures | Verificación de dependencias vulnerables, Gitleaks sobre el historial, CodeQL para C# y actions fijadas por SHA. |
 | A09 Security Logging and Monitoring Failures | Errores inesperados registrados en servidor sin secretos; el cliente solo recibe un mensaje genérico. |
@@ -340,6 +347,10 @@ Servicios:
 - `sqlserver`: SQL Server 2022 con volumen persistente y healthcheck.
 - `db-init`: espera al healthcheck, ejecuta `database.sql` y termina.
 - `api`: arranca cuando `db-init` finaliza correctamente, con usuario no root.
+
+SQL Server se publica solo en `127.0.0.1:1433` para que `sqlcmd` y las pruebas locales funcionen sin
+exponer el puerto a la red. Si usas un proxy inverso delante de la API, declara su IP en
+`Security__KnownProxies__0` para que `X-Forwarded-For` y `X-Forwarded-Proto` sean confiables.
 
 - API: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger`
@@ -476,7 +487,7 @@ Todas las capturas corresponden a una ejecución real sobre `docker compose` con
 | Swagger UI | Docker Compose |
 |:--:|:--:|
 | <a href="docs/evidence/09-swagger-authorize.png"><img src="docs/evidence/09-swagger-authorize.png" width="400" alt="Swagger UI con Authorize"></a><br>**Swagger** · esquema Bearer y botón `Authorize` en `/swagger`. | <a href="docs/evidence/10-docker-compose-ps.png"><img src="docs/evidence/10-docker-compose-ps.png" width="400" alt="Servicios de Docker Compose"></a><br>**Compose** · `sqlserver` healthy, `db-init` con exit 0 y `api` arriba. |
-| <a href="docs/evidence/12-tests-113.png"><img src="docs/evidence/12-tests-113.png" width="400" alt="Suite completa de pruebas"></a><br>**Pruebas** · 113 pruebas aprobadas. | <a href="docs/evidence/13-ci-checks.png"><img src="docs/evidence/13-ci-checks.png" width="400" alt="Checks del PR en verde"></a><br>**CI** · Build/Test, Sonar, Docker, Gitleaks y CodeQL en verde. |
+| <a href="docs/evidence/12-tests-125.png"><img src="docs/evidence/12-tests-125.png" width="400" alt="Suite completa de pruebas"></a><br>**Pruebas** · 125 pruebas aprobadas. | <a href="docs/evidence/13-ci-checks.png"><img src="docs/evidence/13-ci-checks.png" width="400" alt="Checks del PR en verde"></a><br>**CI** · Build/Test, Sonar, Docker, Gitleaks y CodeQL en verde. |
 
 ---
 
@@ -498,7 +509,7 @@ dotnet test tests/PruebaTecnica.IntegrationTests
   eliminación lógica y la idempotencia del script.
 
 La suite de integración requiere Docker. El primer arranque descarga la imagen de SQL Server
-(~1.7 GB). Estado actual: **64 unitarias + 34 de contrato + 15 de integración = 113 pruebas**.
+(~1.7 GB). Estado actual: **72 unitarias + 36 de contrato + 17 de integración = 125 pruebas**.
 
 La colección Postman complementa la suite automatizada: reproduce el flujo del enunciado sobre la
 API real y sirve como evidencia de validación manual.
@@ -512,7 +523,7 @@ los tags `v*`.
 
 | Job | Cuándo | Qué hace |
 |---|---|---|
-| `build-test-sonar` | Siempre | Compila, ejecuta las 113 pruebas, genera TRX y cobertura, publica SonarCloud y falla ante dependencias vulnerables. |
+| `build-test-sonar` | Siempre | Compila, ejecuta las 125 pruebas, genera TRX y cobertura, publica SonarCloud y falla ante dependencias vulnerables. |
 | `docker-build` | Siempre | Construye las imágenes de la API y de `db-init` y valida los dos Compose. |
 | `newman-e2e` | Siempre | Levanta el stack con Compose, espera `/health` y ejecuta la colección Postman completa con Newman. |
 | `publish-images` | Push a `main` o tag `v*` | Publica `pruebatecnica-api` y `pruebatecnica-dbinit` en GHCR con SBOM y provenance. |
@@ -543,27 +554,27 @@ En cada push a `main` y en cada tag `v*` se publican:
 - `ghcr.io/xjapn03/pruebatecnica-api`
 - `ghcr.io/xjapn03/pruebatecnica-dbinit`
 
-Tags de imagen: `main`, `latest` y `sha-<commit>` en cada push a `main`; `1.0.0`, `1.0`, `latest` y `sha-<commit>` en tags de release.
+Tags de imagen: `main`, `latest` y `sha-<commit>` en cada push a `main`; `1.0.1`, `1.0`, `latest` y `sha-<commit>` en tags de release.
 
 Para crear un release:
 
 ```bash
-git tag -a v1.0.0 -m "PruebaTecnica v1.0.0"
-git push origin v1.0.0
+git tag -a v1.0.1 -m "PruebaTecnica v1.0.1"
+git push origin v1.0.1
 ```
 
 El workflow crea el release con notas generadas y adjunta el paquete de evidencias
-(`release-evidence-v1.0.0.tar.gz`), `docker-compose.release.yml`, el reporte Newman, el reporte HTML
-de cobertura (`coverage-report-v1.0.0.zip`) y los digests de las imágenes.
+(`release-evidence-v1.0.1.tar.gz`), `docker-compose.release.yml`, el reporte Newman, el reporte HTML
+de cobertura (`coverage-report-v1.0.1.zip`) y los digests de las imágenes.
 
 Para levantar la versión publicada:
 
 ```bash
-IMAGE_TAG=1.0.0 docker compose -f docker-compose.release.yml up -d
+IMAGE_TAG=1.0.1 docker compose -f docker-compose.release.yml up -d
 ```
 
 El Compose de release usa las imágenes de GHCR en lugar de compilar localmente. Release actual:
-[`v1.0.0`](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/releases/tag/v1.0.0).
+[`v1.0.1`](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/releases/tag/v1.0.1).
 
 ---
 

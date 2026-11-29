@@ -34,6 +34,38 @@ public sealed class ProductoEndpointsContractTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task GetProductos_with_incluirInactivos_without_a_token_returns_401()
+    {
+        // Arrange
+        using var anonymous = _factory.CreateClient();
+
+        // Act
+        var response = await anonymous.GetAsync("/api/productos?incluirInactivos=true");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetProductos_with_incluirInactivos_and_a_token_returns_inactive_products()
+    {
+        // Arrange
+        var created = await CreateProductoAsync("Temporal");
+        var deleteResponse = await _client.DeleteAsync($"/api/productos/{created.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        // Act
+        var response = await _client.GetAsync("/api/productos?incluirInactivos=true");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var producto = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(created.Id, producto.GetProperty("id").GetInt32());
+        Assert.False(producto.GetProperty("activo").GetBoolean());
+    }
+
+    [Fact]
     public async Task GetProductoById_returns_200_when_the_product_exists()
     {
         // Arrange

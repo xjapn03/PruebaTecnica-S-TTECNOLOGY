@@ -10,19 +10,19 @@ public sealed class FakeProductoRepository : IProductoRepository
 
     public bool ThrowOnList { get; set; }
 
-    public Task<IReadOnlyList<Producto>> ListarActivosAsync(CancellationToken ct = default)
+    public Task<IReadOnlyList<Producto>> ListarAsync(bool incluirInactivos, CancellationToken ct = default)
     {
         if (ThrowOnList)
         {
             throw new InvalidOperationException("database password leaked");
         }
 
-        IReadOnlyList<Producto> activos = _productos
-            .Where(producto => producto.Activo)
+        IReadOnlyList<Producto> productos = _productos
+            .Where(producto => incluirInactivos || producto.Activo)
             .OrderBy(producto => producto.Id)
             .ToList();
 
-        return Task.FromResult(activos);
+        return Task.FromResult(productos);
     }
 
     public Task<Producto?> ObtenerActivoPorIdAsync(int id, CancellationToken ct = default)

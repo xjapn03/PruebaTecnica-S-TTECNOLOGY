@@ -7,7 +7,7 @@ evaluador: importar, seleccionar el environment, levantar la aplicación y pulsa
 
 | Archivo | Uso |
 |---|---|
-| `PruebaTecnica.postman_collection.json` | 28 requests ordenados por carpeta, con tests automáticos. |
+| `PruebaTecnica.postman_collection.json` | 30 requests ordenados por carpeta, con tests automáticos. |
 | `PruebaTecnica-Local.postman_environment.json` | `baseUrl`, credenciales demo y ids de apoyo. |
 
 ## Importar
@@ -44,7 +44,7 @@ El token y el id del producto creado se guardan automáticamente como variables 
 | `01 · Autenticación` | Token, credenciales inválidas y escritura sin token | `200`, `401`, `401` |
 | `02 · Lecturas` | Listado, consulta por id y 404 | `200` solo activos, `200`, `404` |
 | `03 · Escrituras (JWT)` | Crear, actualizar y eliminar | `201` + `Location`, `200`, `204` |
-| `04 · Verificación de eliminación lógica` | Efecto del soft delete | `404` y ausencia en el listado |
+| `04 · Verificación de eliminación lógica` | Efecto del soft delete y RF-06 | `404`, ausencia en el listado, `401` sin token y `200` con inactivos |
 | `05 · Validaciones` | Reglas del enunciado y `decimal(18,2)` | `400` con `mensaje` y `errores[]` |
 | `06 · Rate limit` | 10 solicitudes por minuto en el token | 10×`401` y la 11.ª `429` |
 
@@ -82,5 +82,5 @@ de producción. Para evidencias, oculta el valor completo del JWT.
 
 La colección se ejecutó contra el Compose local con Newman 6.2.3:
 
-- Carpetas `00`–`05`: 17 requests y 52 assertions aprobadas.
+- Carpetas `00`–`05`: 19 requests y 57 assertions aprobadas.
 - Carpeta `06`: 11 requests y 12 assertions aprobadas, con `429` en el intento `11/11`.

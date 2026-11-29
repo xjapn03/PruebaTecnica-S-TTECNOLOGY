@@ -58,7 +58,14 @@ jobs:
       - name: Restore
         run: dotnet restore
 
+      # Dependabot PRs do not receive repository secrets. Build and tests still
+      # run, but SonarCloud is skipped so the PR can reach a green state.
+      - name: Detect SonarCloud credentials
+        id: sonar
+        run: echo "enabled=${{ secrets.SONAR_TOKEN != '' && vars.SONAR_PROJECT_KEY != '' }}" >> "$GITHUB_OUTPUT"
+
       - name: SonarCloud begin
+        if: steps.sonar.outputs.enabled == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
@@ -69,8 +76,8 @@ jobs:
             /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.cs.opencover.reportsPaths="**/TestResults/**/coverage.opencover.xml" \
-            /d:sonar.coverage.exclusions="**/Program.cs,tests/**" \
-            /d:sonar.exclusions="**/bin/**,**/obj/**,**/*.g.cs,**/Migrations/**,**/Program.cs,**/.github/**,**/TestResults/**"
+            /d:sonar.coverage.exclusions="tests/**" \
+            /d:sonar.exclusions="**/bin/**,**/obj/**,**/*.g.cs,**/Migrations/**,**/.github/**,**/TestResults/**"
 
       - name: Build
         run: dotnet build --no-restore --configuration Release
@@ -86,7 +93,7 @@ jobs:
           --results-directory ./TestResults
 
       - name: SonarCloud end
-        if: always()
+        if: always() && steps.sonar.outputs.enabled == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
@@ -163,7 +170,7 @@ jobs:
           MSSQL_SA_PASSWORD: "Ci_Str0ngP@ssw0rd!"
           MSSQL_APP_PASSWORD: "Ci_AppP@ssw0rd!"
           Security__JwtKey: "ci-jwt-key-with-at-least-32-bytes-value"
-          Security__AuthPasswordHash: "100000:Y2ktc2FsdA==:Y2ktaGFzaA=="
+          Security__AuthPasswordHash: "600000:Y2ktc2FsdA==:Y2ktaGFzaA=="
         run: docker compose config --quiet
 
       - name: Validate release Compose file
@@ -171,7 +178,7 @@ jobs:
           MSSQL_SA_PASSWORD: "Ci_Str0ngP@ssw0rd!"
           MSSQL_APP_PASSWORD: "Ci_AppP@ssw0rd!"
           Security__JwtKey: "ci-jwt-key-with-at-least-32-bytes-value"
-          Security__AuthPasswordHash: "100000:Y2ktc2FsdA==:Y2ktaGFzaA=="
+          Security__AuthPasswordHash: "600000:Y2ktc2FsdA==:Y2ktaGFzaA=="
         run: docker compose -f docker-compose.release.yml config --quiet
 
   newman-e2e:
@@ -182,7 +189,7 @@ jobs:
       MSSQL_SA_PASSWORD: "Ci_Str0ngP@ssw0rd!"
       MSSQL_APP_PASSWORD: "Ci_AppP@ssw0rd!"
       Security__JwtKey: "ci-jwt-key-with-at-least-32-bytes-value"
-      Security__AuthPasswordHash: "100000:ZGVtby1zYWx0LXBydWViYS0yMDI2:sK9TFDGs4oaS2nxTQkhCfa88tEakrVgdeNx+bv2OYCY="
+      Security__AuthPasswordHash: "600000:tHagKGBYJDEbrQb1iJXDJw==:1bT/DBeAUa038BldkFB+EhkGwoD6PxzbXHSYSsGhLKU="
       Security__AuthUser: "admin"
     steps:
       - name: Checkout
@@ -248,7 +255,7 @@ jobs:
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Log in to GHCR
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -256,7 +263,7 @@ jobs:
 
       - name: Extract API image metadata
         id: meta-api
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository_owner }}/pruebatecnica-api
           tags: |
@@ -268,7 +275,7 @@ jobs:
 
       - name: Build and push API image
         id: build-api
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ./Dockerfile
@@ -282,7 +289,7 @@ jobs:
 
       - name: Extract db-init image metadata
         id: meta-dbinit
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository_owner }}/pruebatecnica-dbinit
           tags: |
@@ -294,7 +301,7 @@ jobs:
 
       - name: Build and push db-init image
         id: build-dbinit
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ./Dockerfile.dbinit
