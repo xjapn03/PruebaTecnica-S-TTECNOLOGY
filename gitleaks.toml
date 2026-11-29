@@ -1,0 +1,23 @@
+title = "PruebaTecnica gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Documented demo credentials, test fixtures and CI placeholders"
+regexTarget = "line"
+regexes = [
+    '''ChangeMe_Str0ngP@ssw0rd!''',
+    '''ChangeMe_AppP@ssw0rd!''',
+    '''Ci_Str0ngP@ssw0rd!''',
+    '''Ci_AppP@ssw0rd!''',
+    '''Admin123!''',
+    '''App_Test_P@ssw0rd!''',
+    '''ci-jwt-key-with-at-least-32-bytes-value''',
+    '''contract-test-jwt-key-with-at-least-32-bytes''',
+    '''another-key-with-at-least-32-bytes-for-tests''',
+    '''test-key-with-at-least-32-bytes-long''',
+    '''sonar\.projectKey=.*''',
+    '''100000:ZGVtby1zYWx0LXBydWViYS0yMDI2:sK9TFDGs4oaS2nxTQkhCfa88tEakrVgdeNx+bv2OYCY=''',
+    '''100000:Y2ktc2FsdA==:Y2ktaGFzaA=='''
+]
