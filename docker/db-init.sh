@@ -2,6 +2,7 @@
 set -euo pipefail
 
 : "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is required}"
+: "${MSSQL_APP_PASSWORD:?MSSQL_APP_PASSWORD is required}"
 : "${SQLSERVER_HOST:=sqlserver}"
 
 SQLCMD=/opt/mssql-tools18/bin/sqlcmd
@@ -24,5 +25,11 @@ done
 echo "Applying database.sql..."
 
 "$SQLCMD" -S "$SQLSERVER_HOST" -U sa -P "$MSSQL_SA_PASSWORD" -C -b -i /scripts/database.sql
+
+echo "Provisioning the application login..."
+
+"$SQLCMD" -S "$SQLSERVER_HOST" -U sa -P "$MSSQL_SA_PASSWORD" -C -b \
+  -v APP_PASSWORD="$MSSQL_APP_PASSWORD" \
+  -i /scripts/create-app-login.sql
 
 echo "Database initialization completed."

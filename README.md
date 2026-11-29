@@ -127,6 +127,11 @@ erDiagram
 La tabla `Productos` es la única entidad del alcance. La eliminación es lógica: nunca se ejecuta
 `DELETE FROM`; se actualiza `Activo = 0`.
 
+El servicio `db-init` crea el login `pruebatecnica_app` con `SELECT`, `INSERT` y `UPDATE` sobre
+`dbo.Productos` y `DENY DELETE`; `sa` solo se usa para inicializar. La cadena de la API usa ese
+login. `TrustServerCertificate=True` es una comodidad local: en producción usa un certificado
+confiable y `Encrypt=True;TrustServerCertificate=False`.
+
 > El enunciado usa `GETDATE()`. La implementación usa UTC (`GETUTCDATE()` y `DateTime.UtcNow`) para
 > evitar ambigüedad horaria; la desviación está registrada en `docs/requirements/README.md`.
 
@@ -205,19 +210,17 @@ flowchart LR
 | A02 Cryptographic Failures | HMAC-SHA256, clave de 32+ bytes fuera del repositorio y PBKDF2 para credenciales. |
 | A03 Injection | EF Core con LINQ y consultas parametrizadas; sin concatenación de SQL. |
 | A04 Insecure Design | Invariantes en el dominio y validación de formato en DTOs. |
-| A05 Security Misconfiguration | ProblemDetails, 500 genérico sin stack traces, cabeceras de seguridad y secretos fuera del repositorio. |
+| A05 Security Misconfiguration | ProblemDetails, 500 genérico sin stack traces, cabeceras de seguridad, `AllowedHosts` por entorno, HTTPS/HSTS configurable, Swagger con flag y login de aplicación con permisos mínimos. |
 | A07 Identification and Authentication Failures | Token de 60 minutos, validación de firma/algoritmo/claims, errores genéricos y rate limit en `/api/auth/token`. |
 | A08 Software and Data Integrity Failures | Verificación de dependencias vulnerables en CI. |
-| A09 Security Logging and Monitoring Failures | Errores inesperados registrados en servidor; el cliente solo recibe un mensaje genérico. |
+| A09 Security Logging and Monitoring Failures | Errores inesperados registrados en servidor sin secretos; el cliente solo recibe un mensaje genérico. |
 | A10 SSRF | No aplica: la API no consume URLs externas. |
 
 ### Planificado
 
 | Riesgo | Trabajo pendiente |
 |---|---|
-| A05 Security Misconfiguration | HTTPS/HSTS fuera de Development, `AllowedHosts` por entorno y Swagger protegido (#17). |
 | A08 Software and Data Integrity Failures | Escaneo de secretos, CodeQL/SAST adicional y actions fijadas por SHA (#19). |
-| A09 Security Logging and Monitoring Failures | Revisión de logs para garantizar que no contienen secretos (#17). |
 
 ---
 
@@ -274,11 +277,19 @@ Para detener el entorno: `docker compose down`. Para borrar también los datos:
 
 ### Opción B — Local
 
+> Requiere un SQL Server 2022 accesible y `sqlcmd` (mssql-tools18). Aplica el esquema y crea el
+> login de aplicación con permisos mínimos.
+
+```bash
+sqlcmd -S localhost,1433 -U sa -P 'TU_SA_PASSWORD' -C -b -i database.sql
+sqlcmd -S localhost,1433 -U sa -P 'TU_SA_PASSWORD' -C -b -v APP_PASSWORD='TU_APP_PASSWORD' -i docker/create-app-login.sql
+```
+
 > Configura la cadena de conexión y las claves JWT. Las credenciales demo son `admin` /
 > `Admin123!`; el hash PBKDF2 de ejemplo está en `.env.example`.
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=PruebaTecnica;User Id=sa;Password=TU_PASSWORD;TrustServerCertificate=True;" --project src/PruebaTecnica.Api
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=PruebaTecnica;User Id=pruebatecnica_app;Password=TU_APP_PASSWORD;TrustServerCertificate=True;" --project src/PruebaTecnica.Api
 dotnet user-secrets set "Security:JwtKey" "$(openssl rand -base64 48)" --project src/PruebaTecnica.Api
 dotnet user-secrets set "Security:AuthUser" "admin" --project src/PruebaTecnica.Api
 dotnet user-secrets set "Security:AuthPasswordHash" "iteraciones:saltBase64:hashBase64" --project src/PruebaTecnica.Api

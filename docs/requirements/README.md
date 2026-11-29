@@ -29,7 +29,7 @@ identificador estable, un criterio de aceptación verificable, el issue que lo i
 4. **Precio**: la regla textual solo exige `> 0`. El máximo de 2 decimales y el rango de
    `decimal(18,2)` son **derivados del tipo de dato**, no una regla textual adicional del enunciado.
 5. **Swagger**: el enunciado exige Swagger habilitado. Se mantiene disponible en la entrega y se
-   propone un flag de configuración para restringirlo o protegerlo en producción.
+   controla con `Security:EnableSwagger` para ocultarlo en producción si se requiere.
 
 ## Trazabilidad
 

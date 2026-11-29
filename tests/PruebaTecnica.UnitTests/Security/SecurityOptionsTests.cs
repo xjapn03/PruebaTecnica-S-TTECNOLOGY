@@ -5,6 +5,17 @@ namespace PruebaTecnica.UnitTests.Security;
 public sealed class SecurityOptionsTests
 {
     [Fact]
+    public void Defaults_enable_swagger_and_disable_https()
+    {
+        // Act
+        var options = new SecurityOptions();
+
+        // Assert
+        Assert.True(options.EnableSwagger);
+        Assert.False(options.RequireHttps);
+    }
+
+    [Fact]
     public void Validate_with_valid_values_does_not_throw()
     {
         // Arrange

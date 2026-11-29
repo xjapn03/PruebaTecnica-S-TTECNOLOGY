@@ -125,6 +125,7 @@ jobs:
       - name: Validate Compose file
         env:
           MSSQL_SA_PASSWORD: "Ci_Str0ngP@ssw0rd!"
+          MSSQL_APP_PASSWORD: "Ci_AppP@ssw0rd!"
           Security__JwtKey: "ci-jwt-key-with-at-least-32-bytes-value"
           Security__AuthPasswordHash: "100000:Y2ktc2FsdA==:Y2ktaGFzaA=="
         run: docker compose config --quiet
