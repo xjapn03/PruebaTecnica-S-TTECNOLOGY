@@ -10,7 +10,7 @@ public sealed class ProductoEndpointsContractTests : IClassFixture<ApiFactory>
     private readonly ApiFactory _factory;
     private readonly HttpClient _client;
 
-    public ProductoEndpointsTests(ApiFactory factory)
+    public ProductoEndpointsContractTests(ApiFactory factory)
     {
         _factory = factory;
         _factory.ResetDatabase();
