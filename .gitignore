@@ -1,0 +1,55 @@
+# Build output
+bin/
+obj/
+artifacts/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# IDEs
+.vs/
+.idea/
+.vscode/
+*.swp
+*.sln.iml
+
+# Tests and coverage
+TestResults/
+coverage-report/
+newman-report.json
+newman-report.html
+release-evidence-*.tar.gz
+image-digests.txt
+coverage*.xml
+coverage*.json
+coverage*.info
+coverage*.cobertura.xml
+*.coverage
+*.coveragexml
+lcov.info
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.*.local.json
+secrets.json
+
+# SQL Server local artifacts
+*.mdf
+*.ldf
+*.db
+
+# Static analysis and quality
+.scannerwork/
+.sonarqube/
+vulnerable.json
+
+# Operating system and tooling
+.DS_Store
+Thumbs.db
+.atl/

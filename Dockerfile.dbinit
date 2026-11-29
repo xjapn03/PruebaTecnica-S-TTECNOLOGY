@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1
+
+FROM mcr.microsoft.com/mssql/server:2022-latest
+
+COPY database.sql /scripts/database.sql
+COPY docker/create-app-login.sql /scripts/create-app-login.sql
+COPY docker/db-init.sh /usr/local/bin/db-init.sh
+
+USER root
+RUN chmod 755 /usr/local/bin/db-init.sh
+USER mssql
+
+ENTRYPOINT ["/usr/local/bin/db-init.sh"]
