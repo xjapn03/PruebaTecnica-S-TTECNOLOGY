@@ -483,6 +483,10 @@ En cada push a `main` y en cada tag `v*` se publican:
 
 Tags de imagen: `latest` en `main`, `1.0.0` y `1.0` en tags, y `sha-<commit>` en ambos casos.
 
+Las packages de GHCR se crean privadas. Para que el evaluador pueda descargarlas sin autenticarse,
+cambia su visibilidad a pública en **GitHub → Packages → Package settings**. Los artefactos del
+release sí son públicos.
+
 Si haces un fork, exporta `GHCR_OWNER` con tu usuario de GitHub para que
 `docker-compose.release.yml` apunte a tus imágenes.
 

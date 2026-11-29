@@ -49,6 +49,7 @@ Verificación final del repositorio antes de `develop -> main`.
 - [x] `publish-images` publica la API y `db-init` en GHCR con SBOM y provenance.
 - [x] El job `release` adjunta evidencias, cobertura, Newman, Compose y digests en cada tag `v*`.
 - [ ] Primer tag `v1.0.0` pendiente después de fusionar #26 a `main`.
+- [ ] Packages de GHCR marcadas como públicas si el evaluador debe descargarlas sin login.
 
 ## 6. Trazabilidad
 
