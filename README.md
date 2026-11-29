@@ -21,7 +21,7 @@ Requisitos versionados: [`docs/requirements/`](docs/requirements/README.md).
 | Persistencia | Entity Framework Core 10 + SQL Server 2022 |
 | Validación | FluentValidation |
 | Autenticación | JWT Bearer (HMAC-SHA256), PBKDF2 y rate limit |
-| Pruebas | xUnit; Testcontainers con SQL Server real — planificado, Fase 6 |
+| Pruebas | xUnit; Testcontainers con SQL Server 2022 real |
 | Calidad y seguridad | SonarCloud, `dotnet list package --vulnerable` |
 | Base de datos | SQL Server 2022; Docker Compose — planificado, Fase 7 |
 | CI/CD | GitHub Actions |
@@ -189,7 +189,7 @@ flowchart LR
 | Sin CQRS ni MediatR | Añaden ceremonia sin valor para una sola entidad. |
 | JWT en lugar de API key | Tokens stateless con expiración corta, validación de claims y algoritmo fijado; alineado con el control de acceso de la vacante. |
 | SonarCloud como SAST | Calidad y seguridad en una plataforma; gratuito para repositorios públicos. CodeQL se evaluó como alternativa y queda como trabajo futuro. |
-| Testcontainers con SQL Server real (Fase 6) | Las pruebas de integración validarán el mismo motor y el `database.sql` entregable, no un proveedor en memoria. |
+| Testcontainers con SQL Server 2022 | Las pruebas de integración validan el mismo motor y el `database.sql` entregable, no un proveedor en memoria. |
 | `database.sql` como fuente canónica | Requisito del enunciado. Se evita duplicar el esquema con migraciones de EF Core. |
 | Eliminación lógica | Requisito de negocio. `Activo = 0` preserva el historial y evita borrados accidentales. |
 
@@ -344,13 +344,19 @@ Errores de validación:
 # Unitarias
 dotnet test tests/PruebaTecnica.UnitTests
 
-# Contrato HTTP con un repositorio fake
+# Contrato HTTP (repositorio fake) e integración real con SQL Server 2022
 dotnet test tests/PruebaTecnica.IntegrationTests
 ```
 
-Los tests de `IntegrationTests` validan hoy el contrato HTTP con un repositorio fake; **no ejecutan
-`database.sql` ni SQL Server real**. Las pruebas reales con Testcontainers llegan en la Fase 6. El
-bloque de Podman aplica cuando se habiliten esas pruebas:
+`IntegrationTests` contiene dos grupos:
+
+- **Contrato** (`Contract/`): valida el pipeline HTTP con un repositorio fake; rápido y sin Docker.
+- **Integración** (`Integration/`): arranca un contenedor SQL Server 2022 con Testcontainers, ejecuta
+  el `database.sql` real (incluido el splitter de `GO`) y prueba 200/201/204/400/401/404, la
+  eliminación lógica y la idempotencia del script.
+
+El primer arranque descarga la imagen de SQL Server (~1.7 GB). Con Docker nativo no hace falta nada
+más. Con Podman (Fedora) hay que exponer el socket y desactivar Ryuk:
 
 ```bash
 podman system service --time=0 &
@@ -365,7 +371,8 @@ export TESTCONTAINERS_RYUK_DISABLED=true
 El workflow `.github/workflows/ci.yml` se ejecuta en `main` y `develop`, y en cada Pull Request:
 
 1. Restaura y compila la solución con .NET 10.
-2. Ejecuta las pruebas con cobertura en formato OpenCover.
+2. Ejecuta las pruebas unitarias, de contrato y de integración (Testcontainers con SQL Server 2022)
+   con cobertura en formato OpenCover.
 3. Publica el análisis en SonarCloud (`SONAR_TOKEN` como secreto de GitHub).
 4. Falla si `dotnet list package --vulnerable --include-transitive` encuentra dependencias vulnerables.
 
@@ -387,7 +394,7 @@ escaneo de secretos, CodeQL y el pin de actions por SHA se planificaron en #19.
 │   └── PruebaTecnica.Api/
 ├── tests/
 │   ├── PruebaTecnica.UnitTests/
-│   └── PruebaTecnica.IntegrationTests/
+│   └── PruebaTecnica.IntegrationTests/   # Contract/ + Integration/ (Testcontainers)
 ├── database.sql
 └── PruebaTecnica.sln
 ```
@@ -434,7 +441,7 @@ Reglas:
 - [x] Fase 3 — Infrastructure y `database.sql`.
 - [x] Fase 4 — API core, ProblemDetails y Swagger.
 - [x] Fase 5 — Autenticación JWT y rate limit.
-- [ ] Fase 6 — Pruebas de integración con Testcontainers.
+- [x] Fase 6 — Pruebas de integración con Testcontainers y SQL Server 2022.
 - [ ] Fase 7 — Docker y Docker Compose.
 - [x] Fase 8 — SonarCloud y gate de dependencias (entregado con la Fase 0, PR #11).
 - [ ] Fase 9 — Documentación final y artefactos de GitHub.
