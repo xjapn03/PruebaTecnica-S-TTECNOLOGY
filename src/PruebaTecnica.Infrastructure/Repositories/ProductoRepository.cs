@@ -14,11 +14,16 @@ public sealed class ProductoRepository : IProductoRepository
         _context = context;
     }
 
-    public async Task<IReadOnlyList<Producto>> ListarActivosAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<Producto>> ListarAsync(bool incluirInactivos, CancellationToken ct = default)
     {
-        return await _context.Productos
-            .AsNoTracking()
-            .Where(producto => producto.Activo)
+        IQueryable<Producto> query = _context.Productos.AsNoTracking();
+
+        if (!incluirInactivos)
+        {
+            query = query.Where(producto => producto.Activo);
+        }
+
+        return await query
             .OrderBy(producto => producto.Id)
             .ToListAsync(ct);
     }

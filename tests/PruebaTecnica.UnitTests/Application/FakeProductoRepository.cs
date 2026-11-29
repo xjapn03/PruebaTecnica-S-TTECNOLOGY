@@ -15,8 +15,9 @@ internal sealed class FakeProductoRepository : IProductoRepository
 
     public void Seed(params Producto[] productos) => _productos.AddRange(productos);
 
-    public Task<IReadOnlyList<Producto>> ListarActivosAsync(CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<Producto>>(_productos.Where(p => p.Activo).ToList());
+    public Task<IReadOnlyList<Producto>> ListarAsync(bool incluirInactivos, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<Producto>>(
+            _productos.Where(p => incluirInactivos || p.Activo).ToList());
 
     public Task<Producto?> ObtenerActivoPorIdAsync(int id, CancellationToken ct = default)
         => Task.FromResult(_productos.FirstOrDefault(p => p.Id == id && p.Activo));

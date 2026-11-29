@@ -55,7 +55,7 @@ Verificación final del repositorio antes de `develop -> main`.
 
 - [x] Requisitos RF/RS/RNF en `docs/requirements/` con issue y estado.
 - [x] Épica #15 con fases, PRs y hardening.
-- [x] Decisiones abiertas registradas: RF-06, zona horaria, semillas, precio, Swagger, Postman y CD.
+- [x] Decisiones y desviaciones registradas: RF-06 con JWT, zona horaria, semillas, precio, Swagger, Postman y CD.
 
 ## 7. Pull requests
 
@@ -82,7 +82,8 @@ cobertura HTML y reporte Newman.
 
 ## 8. Decisiones conscientes
 
-- RF-06 (`?incluirInactivos`) queda como decisión abierta; el enunciado no lo exige.
+- RF-06 (`?incluirInactivos=true`) se implementó como lectura autenticada; el listado por defecto
+  sigue mostrando solo activos y `GET /{id}` mantiene el 404 para inactivos.
 - El Compose local sirve HTTP en `8080` con `Security__RequireHttps=false`; en producción TLS se
   termina en un proxy inverso o se habilita el flag con un certificado válido.
 - `TrustServerCertificate=True` es una comodidad local; producción usa un certificado confiable y

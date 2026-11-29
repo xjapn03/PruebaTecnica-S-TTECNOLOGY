@@ -16,11 +16,11 @@ identificador estable, un criterio de aceptación verificable, el issue que lo i
 - [Requisitos funcionales](functional.md)
 - [Seguridad y no funcionales](security.md)
 
-## Decisiones abiertas
+## Decisiones y desviaciones
 
-1. **RF-06 — inactivos**: el enunciado permite mostrarlos si se solicita explícitamente. No se ha
-   implementado `?incluirInactivos`; queda como decisión abierta y, si se añade, debe evaluarse si
-   requiere autenticación.
+1. **RF-06 — inactivos**: implementado con `?incluirInactivos=true`; el parámetro exige JWT y, sin
+   él, el listado sigue mostrando solo productos activos. El acceso a `GET /{id}` no cambia y un
+   producto inactivo sigue devolviendo 404.
 2. **Zona horaria**: el enunciado usa `GETDATE()`. La implementación usa UTC
    (`GETUTCDATE()` y `DateTime.UtcNow`) para evitar ambigüedad horaria; es una desviación consciente
    y está documentada en el README.

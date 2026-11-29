@@ -569,6 +569,97 @@
               }
             }
           ]
+        },
+        {
+          "name": "Listar incluyendo inactivos sin token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos?incluirInactivos=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos"
+              ],
+              "query": [
+                {
+                  "key": "incluirInactivos",
+                  "value": "true"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "RF-06: el parámetro incluirInactivos requiere JWT. Sin token debe devolver 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('No expone el listado', () => pm.expect(pm.response.text()).to.not.include('Laptop Lenovo'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar incluyendo inactivos con token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos?incluirInactivos=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos"
+              ],
+              "query": [
+                {
+                  "key": "incluirInactivos",
+                  "value": "true"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "RF-06: con JWT, el listado incluye el producto eliminado lógicamente."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const raw = pm.collectionVariables.get('productoEliminadoId') || pm.collectionVariables.get('productoId');",
+                  "const id = Number(raw);",
+                  "pm.test('Existe un id eliminado para verificar', () => pm.expect(Number.isInteger(id)).to.eql(true));",
+                  "pm.test('El producto inactivo aparece', () => { const item = body.find((p) => p.id === id); pm.expect(item).to.not.be.undefined; pm.expect(item.activo).to.eql(false); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
       ]
     },
