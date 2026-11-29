@@ -468,7 +468,7 @@ Cada ejecución de `ci.yml` publica:
 |---|---|
 | `test-results` | Resultados TRX de unitarias, contrato e integración. |
 | `coverage` | Cobertura OpenCover usada por SonarCloud. |
-| `coverage-report` | Reporte HTML autocontenido y resumen de cobertura. |
+| `coverage-report` | Reporte HTML completo y resumen de cobertura. |
 | `newman-report` | Resultado de la colección Postman en JSON y HTML. |
 | `image-digests` | Digests de las imágenes publicadas en GHCR. |
 
@@ -495,7 +495,7 @@ git push origin v1.0.0
 
 El workflow crea el release con notas generadas y adjunta el paquete de evidencias
 (`release-evidence-v1.0.0.tar.gz`), `docker-compose.release.yml`, el reporte Newman, el reporte HTML
-de cobertura y los digests de las imágenes.
+de cobertura (`coverage-report-v1.0.0.zip`) y los digests de las imágenes.
 
 Para levantar la versión publicada:
 

@@ -182,7 +182,7 @@ jobs:
       MSSQL_SA_PASSWORD: "Ci_Str0ngP@ssw0rd!"
       MSSQL_APP_PASSWORD: "Ci_AppP@ssw0rd!"
       Security__JwtKey: "ci-jwt-key-with-at-least-32-bytes-value"
-      Security__AuthPasswordHash: "100000:ZGVtby1zYWx0LXByb3ViYS0yMDI2:sK9TFDGs4oaS2nxTQkhCfa88tEakrVgdeNx+bv2OYCY="
+      Security__AuthPasswordHash: "100000:ZGVtby1zYWx0LXBydWViYS0yMDI2:sK9TFDGs4oaS2nxTQkhCfa88tEakrVgdeNx+bv2OYCY="
       Security__AuthUser: "admin"
     steps:
       - name: Checkout
@@ -345,6 +345,7 @@ jobs:
       - name: Package release evidence
         run: |
           tar -czf "release-evidence-${{ github.ref_name }}.tar.gz" -C release-assets .
+          (cd release-assets && zip -r "../coverage-report-${{ github.ref_name }}.zip" coverage-report)
 
       - name: Create or update the release
         env:
@@ -355,7 +356,7 @@ jobs:
             "release-evidence-${tag}.tar.gz"
             "docker-compose.release.yml"
             "release-assets/newman-report/newman-report.html"
-            "release-assets/coverage-report/index.html"
+            "coverage-report-${tag}.zip"
             "release-assets/image-digests/image-digests.txt"
           )
           if gh release view "$tag" > /dev/null 2>&1; then
