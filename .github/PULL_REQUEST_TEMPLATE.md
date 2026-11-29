@@ -24,4 +24,3 @@ Closes #
 - [ ] OpenAPI/Swagger updated if any contract changed
 - [ ] SonarCloud analysis reviewed (no new critical issues)
 - [ ] Vulnerable dependencies checked (`dotnet list package --vulnerable --include-transitive`)
-- [ ] Human validation completed before merging (the author never merges)

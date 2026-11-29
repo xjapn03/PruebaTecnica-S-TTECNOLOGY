@@ -37,7 +37,10 @@ Requisitos versionados: [`docs/requirements/`](docs/requirements/README.md).
 
 ## Arquitectura
 
-Clean Architecture pragmática con la regla de dependencias apuntando al dominio.
+Clean Architecture pragmática con la regla de dependencias apuntando al dominio: el dominio no
+conoce EF Core ni HTTP, Application orquesta los casos de uso, Infrastructure encapsula SQL Server,
+JWT y hashing, y Api compone el pipeline y los endpoints. Esa separación permite probar las reglas
+sin base de datos y sustituir adaptadores sin tocar el negocio.
 
 ```mermaid
 flowchart TD
@@ -141,6 +144,61 @@ confiable y `Encrypt=True;TrustServerCertificate=False`.
 
 > El enunciado usa `GETDATE()`. La implementación usa UTC (`GETUTCDATE()` y `DateTime.UtcNow`) para
 > evitar ambigüedad horaria; la desviación está registrada en `docs/requirements/README.md`.
+
+---
+
+## Endpoints
+
+Todas las rutas de negocio viven bajo `/api`. Las lecturas son públicas y las escrituras requieren
+el JWT emitido por `POST /api/auth/token`; `/health` queda fuera del contrato de negocio.
+
+| Método | Ruta | Auth | Resultado | Descripción |
+|---|---|---|---|---|
+| POST | `/api/auth/token` | Público | `200` / `401` | Emite un JWT válido por 60 minutos |
+| GET | `/api/productos` | Público | `200` | Lista productos activos |
+| GET | `/api/productos/{id}` | Público | `200` / `404` | Obtiene un producto activo |
+| POST | `/api/productos` | JWT | `201` + `Location` / `400` / `401` | Crea un producto |
+| PUT | `/api/productos/{id}` | JWT | `200` / `400` / `401` / `404` | Actualiza un producto activo |
+| DELETE | `/api/productos/{id}` | JWT | `204` / `401` / `404` | Eliminación lógica (`Activo = 0`) |
+| GET | `/health` | Público | `200` | Estado del servicio |
+
+---
+
+## Estructura del repositorio
+
+El código de producción (`src/`), las pruebas (`tests/`) y los artefactos de entrega (`docs/` y
+`postman/`) están separados para que la regla de dependencias sea verificable y para que el
+evaluador encuentre rápido cada pieza:
+
+- `src/`: cuatro proyectos, una capa por proyecto (Domain, Application, Infrastructure y Api).
+- `tests/`: unitarias y de integración; las de contrato usan un repositorio fake y las de integración
+  levantan SQL Server 2022 real con Testcontainers.
+- `docs/` y `postman/`: requisitos, checklist, evidencias y la validación manual reproducible.
+
+```text
+.
+├── .github/                 # CI, plantillas de issues y PR, labels, dependabot
+├── docker/                  # Script de inicialización de la base
+├── docs/
+│   ├── evidence/            # Capturas de validación manual
+│   └── requirements/        # Requisitos funcionales, seguridad y decisiones
+├── postman/                 # Colección y environment para la validación manual
+├── src/
+│   ├── PruebaTecnica.Domain/
+│   ├── PruebaTecnica.Application/
+│   ├── PruebaTecnica.Infrastructure/
+│   └── PruebaTecnica.Api/
+├── tests/
+│   ├── PruebaTecnica.UnitTests/
+│   └── PruebaTecnica.IntegrationTests/   # Contract/ + Integration/ (Testcontainers)
+├── database.sql
+├── gitleaks.toml
+├── Dockerfile
+├── Dockerfile.dbinit
+├── docker-compose.yml
+├── docker-compose.release.yml
+└── PruebaTecnica.sln
+```
 
 ---
 
@@ -308,19 +366,7 @@ La cadena de conexión se inyecta por configuración, nunca se commitea:
 
 ---
 
-## Endpoints
-
-| Método | Ruta | Auth | Descripción |
-|---|---|---|---|
-| POST | `/api/auth/token` | Público | Emite un JWT válido por 60 minutos |
-| GET | `/api/productos` | Público | Lista productos activos |
-| GET | `/api/productos/{id}` | Público | Obtiene un producto activo |
-| POST | `/api/productos` | JWT | Crea un producto |
-| PUT | `/api/productos/{id}` | JWT | Actualiza un producto activo |
-| DELETE | `/api/productos/{id}` | JWT | Eliminación lógica |
-| GET | `/health` | Público | Estado del servicio |
-
-### Probar con Postman
+## Probar con Postman
 
 La vía recomendada para la validación manual es la colección incluida; no requiere editar requests
 ni escribir comandos.
@@ -345,7 +391,9 @@ ni escribir comandos.
 La guía completa de importación, orden, rate limit y solución de problemas está en
 [`postman/README.md`](postman/README.md).
 
-### Ejemplo de uso con curl
+---
+
+## Ejemplo de uso con curl
 
 ```bash
 # 1. Obtener token
@@ -381,10 +429,11 @@ respuesta completa es un `ProblemDetails` que añade `title`, `status`, `detail`
 }
 ```
 
-### Evidencia de ejecución
+---
+
+## Evidencia de ejecución
 
 Todas las capturas corresponden a una ejecución real sobre `docker compose` con SQL Server 2022.
-Haz clic en cualquier imagen para verla en tamaño completo.
 
 **Autenticación y CRUD**
 
@@ -483,13 +532,6 @@ En cada push a `main` y en cada tag `v*` se publican:
 
 Tags de imagen: `latest` en `main`, `1.0.0` y `1.0` en tags, y `sha-<commit>` en ambos casos.
 
-Las packages de GHCR se crean privadas. Para que el evaluador pueda descargarlas sin autenticarse,
-cambia su visibilidad a pública en **GitHub → Packages → Package settings**. Los artefactos del
-release sí son públicos.
-
-Si haces un fork, exporta `GHCR_OWNER` con tu usuario de GitHub para que
-`docker-compose.release.yml` apunte a tus imágenes.
-
 Para crear un release:
 
 ```bash
@@ -507,66 +549,16 @@ Para levantar la versión publicada:
 IMAGE_TAG=1.0.0 docker compose -f docker-compose.release.yml up -d
 ```
 
-El Compose de release usa las imágenes de GHCR en lugar de compilar localmente. No hay despliegue a
-un servidor: la entrega continua publica imágenes, artefactos y releases verificables.
-
----
-
-## Estructura del repositorio
-
-```text
-.
-├── .github/                 # CI, plantillas de issues y PR, labels, dependabot
-├── docker/                  # Script de inicialización de la base
-├── docs/
-│   ├── evidence/            # Capturas de validación manual
-│   └── requirements/        # Requisitos funcionales, seguridad y decisiones
-├── postman/                 # Colección y environment para la validación manual
-├── src/
-│   ├── PruebaTecnica.Domain/
-│   ├── PruebaTecnica.Application/
-│   ├── PruebaTecnica.Infrastructure/
-│   └── PruebaTecnica.Api/
-├── tests/
-│   ├── PruebaTecnica.UnitTests/
-│   └── PruebaTecnica.IntegrationTests/   # Contract/ + Integration/ (Testcontainers)
-├── database.sql
-├── gitleaks.toml
-├── Dockerfile
-├── Dockerfile.dbinit
-├── docker-compose.yml
-├── docker-compose.release.yml
-└── PruebaTecnica.sln
-```
+El Compose de release usa las imágenes de GHCR en lugar de compilar localmente.
 
 ---
 
 ## Estrategia de ramas
 
-GitFlow ligero: `feature/*` hacia `develop`, y `develop` hacia `main` mediante Pull Request aprobado.
-
-```mermaid
-gitGraph
-    commit id: "initial"
-    branch develop
-    checkout develop
-    commit id: "phase-0"
-    branch "feature/productos-crud"
-    checkout "feature/productos-crud"
-    commit id: "feat(domain)"
-    commit id: "feat(api)"
-    checkout develop
-    merge "feature/productos-crud" id: "PR approved"
-    checkout main
-    merge develop id: "release"
-```
-
-Reglas:
+GitFlow ligero: `feature/*` hacia `develop` y `develop` hacia `main` mediante Pull Request.
 
 - `main` y `develop` están protegidas: no se permite push directo.
 - Los commits siguen Conventional Commits en inglés.
-- Los Pull Requests incluyen checklist de seguridad y requieren validación humana.
-- El autor nunca fusiona su propio Pull Request.
 
 ---
 
