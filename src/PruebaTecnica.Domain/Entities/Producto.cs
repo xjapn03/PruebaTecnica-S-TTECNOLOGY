@@ -50,9 +50,24 @@ public sealed class Producto
             throw new DomainException("El nombre no puede superar 100 caracteres");
         }
 
+        if (descripcion is not null && descripcion.Trim().Length > 500)
+        {
+            throw new DomainException("La descripción no puede superar 500 caracteres");
+        }
+
         if (precio <= 0)
         {
             throw new DomainException("El precio debe ser mayor que 0");
+        }
+
+        if (decimal.Round(precio, 2) != precio)
+        {
+            throw new DomainException("El precio no puede tener más de 2 decimales");
+        }
+
+        if (precio > 9999999999999999.99m)
+        {
+            throw new DomainException("El precio está fuera del rango permitido");
         }
 
         if (stock < 0)
