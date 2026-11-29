@@ -68,6 +68,25 @@ public sealed class GlobalExceptionHandlerTests
     }
 
     [Fact]
+    public async Task TryHandleAsync_maps_unauthorized_to_401()
+    {
+        // Arrange
+        var service = new CapturingProblemDetailsService();
+        var handler = CreateHandler(service);
+        var context = new DefaultHttpContext();
+        var exception = new UnauthorizedException("Credenciales inválidas");
+
+        // Act
+        var handled = await handler.TryHandleAsync(context, exception, CancellationToken.None);
+
+        // Assert
+        Assert.True(handled);
+        Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
+        Assert.Equal("Credenciales inválidas", service.Context!.ProblemDetails.Extensions["mensaje"]);
+        Assert.Empty((IEnumerable<string>)service.Context.ProblemDetails.Extensions["errores"]!);
+    }
+
+    [Fact]
     public async Task TryHandleAsync_hides_internal_error_details()
     {
         // Arrange
