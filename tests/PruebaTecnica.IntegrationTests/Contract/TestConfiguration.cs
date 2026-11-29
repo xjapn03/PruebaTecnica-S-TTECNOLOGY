@@ -16,5 +16,6 @@ public static class TestConfiguration
         builder.UseSetting("Security:JwtExpirationMinutes", "60");
         builder.UseSetting("Security:AuthUser", TestSecurity.User);
         builder.UseSetting("Security:AuthPasswordHash", TestSecurity.PasswordHash);
+        builder.UseSetting("Security:RequireHttps", "false");
     }
 }

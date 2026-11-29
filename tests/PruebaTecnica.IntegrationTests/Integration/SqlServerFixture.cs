@@ -39,7 +39,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     public async Task ResetDatabaseAsync()
     {
-        await ExecuteAsync("DELETE FROM dbo.Productos;");
+        await ExecuteAsync("DELETE FROM PruebaTecnica.dbo.Productos;");
     }
 
     public async Task<int> CountProductosAsync()
@@ -47,7 +47,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
         await using var connection = new SqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) FROM dbo.Productos;";
+        command.CommandText = "SELECT COUNT(*) FROM PruebaTecnica.dbo.Productos;";
         var result = await command.ExecuteScalarAsync();
         return Convert.ToInt32(result, CultureInfo.InvariantCulture);
     }
@@ -57,12 +57,42 @@ public sealed class SqlServerFixture : IAsyncLifetime
         await using var connection = new SqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Activo FROM dbo.Productos WHERE Id = @id;";
+        command.CommandText = "SELECT Activo FROM PruebaTecnica.dbo.Productos WHERE Id = @id;";
         command.Parameters.AddWithValue("@id", id);
         var result = await command.ExecuteScalarAsync();
         return result is null or DBNull
             ? null
             : Convert.ToBoolean(result, CultureInfo.InvariantCulture);
+    }
+
+    public async Task CreateApplicationLoginAsync(string password, CancellationToken cancellationToken = default)
+    {
+        var script = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "create-app-login.sql"),
+            cancellationToken);
+
+        script = script.Replace(
+            "$(APP_PASSWORD)",
+            password.Replace("'", "''", StringComparison.Ordinal),
+            StringComparison.Ordinal);
+
+        var masterConnectionString = new SqlConnectionStringBuilder(ConnectionString)
+        {
+            InitialCatalog = "master"
+        };
+
+        await SqlScriptRunner.ExecuteAsync(masterConnectionString.ConnectionString, script, cancellationToken);
+    }
+
+    public string CreateApplicationConnectionString(string password)
+    {
+        var builder = new SqlConnectionStringBuilder(ConnectionString)
+        {
+            UserID = "pruebatecnica_app",
+            Password = password,
+            IntegratedSecurity = false
+        };
+        return builder.ConnectionString;
     }
 
     public async Task<IReadOnlyList<string>> GetColumnNamesAsync()
@@ -71,7 +101,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText =
-            "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS " +
+            "SELECT COLUMN_NAME FROM PruebaTecnica.INFORMATION_SCHEMA.COLUMNS " +
             "WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'Productos' " +
             "ORDER BY ORDINAL_POSITION;";
 

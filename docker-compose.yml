@@ -25,6 +25,7 @@ services:
       dockerfile: Dockerfile.dbinit
     environment:
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is required}
+      MSSQL_APP_PASSWORD: ${MSSQL_APP_PASSWORD:?MSSQL_APP_PASSWORD is required}
       SQLSERVER_HOST: sqlserver
     depends_on:
       sqlserver:
@@ -38,13 +39,16 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTP_PORTS: "8080"
-      ConnectionStrings__Default: "Server=sqlserver,1433;Database=PruebaTecnica;User Id=sa;Password=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is required};TrustServerCertificate=True;"
+      AllowedHosts: "${AllowedHosts:-localhost;127.0.0.1}"
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=PruebaTecnica;User Id=pruebatecnica_app;Password=${MSSQL_APP_PASSWORD:?MSSQL_APP_PASSWORD is required};TrustServerCertificate=True;"
       Security__JwtKey: ${Security__JwtKey:?Security__JwtKey is required}
       Security__JwtIssuer: ${Security__JwtIssuer:-PruebaTecnica}
       Security__JwtAudience: ${Security__JwtAudience:-PruebaTecnicaClients}
       Security__JwtExpirationMinutes: ${Security__JwtExpirationMinutes:-60}
       Security__AuthUser: ${Security__AuthUser:-admin}
       Security__AuthPasswordHash: ${Security__AuthPasswordHash:?Security__AuthPasswordHash is required}
+      Security__RequireHttps: ${Security__RequireHttps:-false}
+      Security__EnableSwagger: ${Security__EnableSwagger:-true}
     ports:
       - "8080:8080"
     depends_on:

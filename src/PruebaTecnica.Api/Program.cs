@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.IdentityModel.Tokens;
@@ -16,8 +17,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 var securityOptions = builder.Configuration.GetSection("Security").Get<SecurityOptions>()
     ?? new SecurityOptions();
+
+if (builder.Configuration.GetValue<bool?>("Security:RequireHttps") is null)
+{
+    securityOptions.RequireHttps = !builder.Environment.IsDevelopment()
+        && !builder.Environment.IsEnvironment("Testing");
+}
+
 securityOptions.Validate();
 builder.Services.AddSingleton(securityOptions);
+builder.Services.Configure<HttpsRedirectionOptions>(options => options.HttpsPort = 443);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options =>
@@ -63,17 +72,27 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseMiddleware<SecurityHeadersMiddleware>();
+
+if (securityOptions.RequireHttps)
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-app.MapOpenApi();
-
-app.UseSwaggerUI(options =>
+if (securityOptions.EnableSwagger)
 {
-    options.SwaggerEndpoint("/openapi/v1.json", "PruebaTecnica API v1");
-    options.RoutePrefix = "swagger";
-});
+    app.MapOpenApi();
+
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "PruebaTecnica API v1");
+        options.RoutePrefix = "swagger";
+    });
+}
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 

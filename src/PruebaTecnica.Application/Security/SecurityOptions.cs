@@ -16,6 +16,10 @@ public sealed class SecurityOptions
 
     public string AuthPasswordHash { get; set; } = string.Empty;
 
+    public bool RequireHttps { get; set; }
+
+    public bool EnableSwagger { get; set; } = true;
+
     public void Validate()
     {
         if (string.IsNullOrWhiteSpace(JwtKey) || System.Text.Encoding.UTF8.GetByteCount(JwtKey) < MinimumJwtKeyBytes)

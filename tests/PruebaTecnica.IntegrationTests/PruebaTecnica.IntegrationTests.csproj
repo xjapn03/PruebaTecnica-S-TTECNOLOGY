@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <None Include="..\..\database.sql" Link="database.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docker\create-app-login.sql" Link="create-app-login.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
