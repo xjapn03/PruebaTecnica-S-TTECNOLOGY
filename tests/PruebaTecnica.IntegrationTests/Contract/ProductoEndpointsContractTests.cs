@@ -3,9 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using PruebaTecnica.Application.DTOs;
 
-namespace PruebaTecnica.IntegrationTests.Api;
+namespace PruebaTecnica.IntegrationTests.Contract;
 
-public sealed class ProductoEndpointsTests : IClassFixture<ApiFactory>
+public sealed class ProductoEndpointsContractTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;
     private readonly HttpClient _client;
