@@ -405,7 +405,7 @@ Reglas:
 ## Estado del proyecto
 
 - [x] Fase 0 — Bootstrap, arquitectura base, CI inicial y documentación.
-- [ ] Fase 1 — Dominio y pruebas unitarias.
+- [x] Fase 1 — Dominio y pruebas unitarias.
 - [ ] Fase 2 — Application, DTOs y validación.
 - [ ] Fase 3 — Infrastructure y `database.sql`.
 - [ ] Fase 4 — API core, ProblemDetails y Swagger.
