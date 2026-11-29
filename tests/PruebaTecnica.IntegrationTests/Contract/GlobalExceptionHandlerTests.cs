@@ -4,10 +4,12 @@ using PruebaTecnica.Api.Errors;
 using PruebaTecnica.Application.Exceptions;
 using PruebaTecnica.Domain.Exceptions;
 
-namespace PruebaTecnica.IntegrationTests.Api;
+namespace PruebaTecnica.IntegrationTests.Contract;
 
 public sealed class GlobalExceptionHandlerTests
 {
+    private static readonly string[] NombreObligatorio = ["El nombre es obligatorio"];
+
     [Fact]
     public async Task TryHandleAsync_maps_not_found_to_404()
     {
@@ -35,7 +37,7 @@ public sealed class GlobalExceptionHandlerTests
         var service = new CapturingProblemDetailsService();
         var handler = CreateHandler(service);
         var context = new DefaultHttpContext();
-        var exception = new RequestValidationException(new[] { "El nombre es obligatorio" });
+        var exception = new RequestValidationException(NombreObligatorio);
 
         // Act
         var handled = await handler.TryHandleAsync(context, exception, CancellationToken.None);
