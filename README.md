@@ -487,7 +487,7 @@ Todas las capturas corresponden a una ejecución real sobre `docker compose` con
 | Swagger UI | Docker Compose |
 |:--:|:--:|
 | <a href="docs/evidence/09-swagger-authorize.png"><img src="docs/evidence/09-swagger-authorize.png" width="400" alt="Swagger UI con Authorize"></a><br>**Swagger** · esquema Bearer y botón `Authorize` en `/swagger`. | <a href="docs/evidence/10-docker-compose-ps.png"><img src="docs/evidence/10-docker-compose-ps.png" width="400" alt="Servicios de Docker Compose"></a><br>**Compose** · `sqlserver` healthy, `db-init` con exit 0 y `api` arriba. |
-| <a href="docs/evidence/12-tests-113.png"><img src="docs/evidence/12-tests-113.png" width="400" alt="Suite completa de pruebas"></a><br>**Pruebas** · 113 pruebas aprobadas. | <a href="docs/evidence/13-ci-checks.png"><img src="docs/evidence/13-ci-checks.png" width="400" alt="Checks del PR en verde"></a><br>**CI** · Build/Test, Sonar, Docker, Gitleaks y CodeQL en verde. |
+| <a href="docs/evidence/12-tests-125.png"><img src="docs/evidence/12-tests-125.png" width="400" alt="Suite completa de pruebas"></a><br>**Pruebas** · 125 pruebas aprobadas. | <a href="docs/evidence/13-ci-checks.png"><img src="docs/evidence/13-ci-checks.png" width="400" alt="Checks del PR en verde"></a><br>**CI** · Build/Test, Sonar, Docker, Gitleaks y CodeQL en verde. |
 
 ---
 
@@ -509,7 +509,7 @@ dotnet test tests/PruebaTecnica.IntegrationTests
   eliminación lógica y la idempotencia del script.
 
 La suite de integración requiere Docker. El primer arranque descarga la imagen de SQL Server
-(~1.7 GB). Estado actual: **64 unitarias + 34 de contrato + 15 de integración = 113 pruebas**.
+(~1.7 GB). Estado actual: **72 unitarias + 36 de contrato + 17 de integración = 125 pruebas**.
 
 La colección Postman complementa la suite automatizada: reproduce el flujo del enunciado sobre la
 API real y sirve como evidencia de validación manual.
@@ -523,7 +523,7 @@ los tags `v*`.
 
 | Job | Cuándo | Qué hace |
 |---|---|---|
-| `build-test-sonar` | Siempre | Compila, ejecuta las 113 pruebas, genera TRX y cobertura, publica SonarCloud y falla ante dependencias vulnerables. |
+| `build-test-sonar` | Siempre | Compila, ejecuta las 125 pruebas, genera TRX y cobertura, publica SonarCloud y falla ante dependencias vulnerables. |
 | `docker-build` | Siempre | Construye las imágenes de la API y de `db-init` y valida los dos Compose. |
 | `newman-e2e` | Siempre | Levanta el stack con Compose, espera `/health` y ejecuta la colección Postman completa con Newman. |
 | `publish-images` | Push a `main` o tag `v*` | Publica `pruebatecnica-api` y `pruebatecnica-dbinit` en GHCR con SBOM y provenance. |
@@ -554,27 +554,27 @@ En cada push a `main` y en cada tag `v*` se publican:
 - `ghcr.io/xjapn03/pruebatecnica-api`
 - `ghcr.io/xjapn03/pruebatecnica-dbinit`
 
-Tags de imagen: `main`, `latest` y `sha-<commit>` en cada push a `main`; `1.0.0`, `1.0`, `latest` y `sha-<commit>` en tags de release.
+Tags de imagen: `main`, `latest` y `sha-<commit>` en cada push a `main`; `1.0.1`, `1.0`, `latest` y `sha-<commit>` en tags de release.
 
 Para crear un release:
 
 ```bash
-git tag -a v1.0.0 -m "PruebaTecnica v1.0.0"
-git push origin v1.0.0
+git tag -a v1.0.1 -m "PruebaTecnica v1.0.1"
+git push origin v1.0.1
 ```
 
 El workflow crea el release con notas generadas y adjunta el paquete de evidencias
-(`release-evidence-v1.0.0.tar.gz`), `docker-compose.release.yml`, el reporte Newman, el reporte HTML
-de cobertura (`coverage-report-v1.0.0.zip`) y los digests de las imágenes.
+(`release-evidence-v1.0.1.tar.gz`), `docker-compose.release.yml`, el reporte Newman, el reporte HTML
+de cobertura (`coverage-report-v1.0.1.zip`) y los digests de las imágenes.
 
 Para levantar la versión publicada:
 
 ```bash
-IMAGE_TAG=1.0.0 docker compose -f docker-compose.release.yml up -d
+IMAGE_TAG=1.0.1 docker compose -f docker-compose.release.yml up -d
 ```
 
 El Compose de release usa las imágenes de GHCR en lugar de compilar localmente. Release actual:
-[`v1.0.0`](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/releases/tag/v1.0.0).
+[`v1.0.1`](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/releases/tag/v1.0.1).
 
 ---
 
