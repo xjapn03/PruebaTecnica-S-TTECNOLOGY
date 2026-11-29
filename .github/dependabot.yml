@@ -1,17 +1,44 @@
 version: 2
 updates:
+  # Application dependencies follow develop. Major NuGet bumps are ignored on
+  # purpose: the solution targets net10.0 and packages such as
+  # Microsoft.Extensions.* 11.x or Microsoft.Data.SqlClient 8.x require a
+  # framework/tooling review before adoption.
   - package-ecosystem: "nuget"
     directory: "/"
+    target-branch: "develop"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
     labels:
-      - "type: security"
+      - "type: dependencies"
+    groups:
+      nuget-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
 
+  # GitHub Actions majors are reviewed manually because they can change the
+  # runner runtime or security-relevant behavior (for example CodeQL v4).
+  # Minor and patch updates are grouped to keep the PR queue small.
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "develop"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
     labels:
       - "type: ci/cd"
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
