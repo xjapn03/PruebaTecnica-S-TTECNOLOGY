@@ -363,7 +363,7 @@ dotnet test tests/PruebaTecnica.IntegrationTests
   eliminación lógica y la idempotencia del script.
 
 La suite de integración requiere Docker. El primer arranque descarga la imagen de SQL Server
-(~1.7 GB).
+(~1.7 GB). Estado actual: **64 unitarias + 34 de contrato + 14 de integración = 112 pruebas**.
 
 ---
 
@@ -450,4 +450,7 @@ Reglas:
 - [x] Fase 6 — Pruebas de integración con Testcontainers y SQL Server 2022.
 - [x] Fase 7 — Docker y Docker Compose.
 - [x] Fase 8 — SonarCloud y gate de dependencias (entregado con la Fase 0, PR #11).
-- [ ] Fase 9 — Documentación final y artefactos de GitHub.
+- [x] Fase 9 — Documentación final y artefactos de GitHub.
+
+La lista de verificación final está en
+[`docs/delivery-checklist.md`](docs/delivery-checklist.md).
