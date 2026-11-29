@@ -363,7 +363,7 @@ dotnet test tests/PruebaTecnica.IntegrationTests
   eliminación lógica y la idempotencia del script.
 
 La suite de integración requiere Docker. El primer arranque descarga la imagen de SQL Server
-(~1.7 GB). Estado actual: **64 unitarias + 34 de contrato + 14 de integración = 112 pruebas**.
+(~1.7 GB). Estado actual: **64 unitarias + 34 de contrato + 15 de integración = 113 pruebas**.
 
 ---
 

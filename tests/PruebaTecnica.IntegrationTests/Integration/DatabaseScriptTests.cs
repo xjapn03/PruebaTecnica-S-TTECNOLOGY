@@ -42,6 +42,28 @@ public sealed class DatabaseScriptTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Database_script_seeds_the_statement_products()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+        var script = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "database.sql"));
+
+        // Act
+        await SqlScriptRunner.ExecuteAsync(_fixture.ConnectionString, script);
+
+        // Assert
+        Assert.Equal(
+            new[]
+            {
+                new SqlServerFixture.SeedProducto("Laptop Lenovo", "Laptop empresarial", 2500000m, 10),
+                new SqlServerFixture.SeedProducto("Mouse Logitech", "Mouse inalámbrico", 85000m, 25),
+                new SqlServerFixture.SeedProducto("Teclado Mecánico", "Teclado mecánico RGB", 250000m, 15)
+            },
+            await _fixture.GetSeedProductsAsync());
+    }
+
+    [Fact]
     public async Task Database_schema_matches_the_canonical_columns()
     {
         // Act
