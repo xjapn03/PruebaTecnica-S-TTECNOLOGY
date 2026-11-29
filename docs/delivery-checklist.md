@@ -5,7 +5,7 @@ Verificación final del repositorio antes de `develop -> main`.
 ## 1. Calidad y pruebas
 
 - [x] `dotnet build -c Release`: 0 warnings, 0 errors.
-- [x] 113 pruebas: 64 unitarias, 34 de contrato y 15 de integración con SQL Server 2022.
+- [x] 125 pruebas: 72 unitarias, 36 de contrato y 17 de integración con SQL Server 2022.
 - [x] Quality gate de SonarCloud en verde en todos los PR.
 - [x] `dotnet list package --vulnerable --include-transitive` sin dependencias vulnerables.
 - [x] Gitleaks sobre el historial sin hallazgos; CodeQL para C# en verde.
@@ -50,7 +50,7 @@ Verificación final del repositorio antes de `develop -> main`.
 - [x] `docker-compose.release.yml` usa imágenes de GHCR y pasa `docker compose config`.
 - [x] `publish-images` publica la API y `db-init` en GHCR con SBOM y provenance.
 - [x] El job `release` adjunta evidencias, cobertura, Newman, Compose y digests en cada tag `v*`.
-- [x] Primer tag `v1.0.0` creado; release con imágenes y artefactos publicado.
+- [x] Tag `v1.0.1` creado; release con imágenes y artefactos publicado.
 - [x] Packages de GHCR públicas (`pruebatecnica-api` y `pruebatecnica-dbinit`).
 
 ## 6. Trazabilidad
@@ -77,10 +77,14 @@ Verificación final del repositorio antes de `develop -> main`.
 | Release | #26 | `develop` → `main` (fusionado; tag `v1.0.0`) |
 | Entrega | #28 | Colección Postman, environment y evidencias |
 | Entrega continua | #29 | Artefactos TRX/cobertura/Newman, GHCR y releases |
+| Hardening | #40 | Dependabot, actions por SHA y guard de Sonar |
+| Requisito | #41 | RF-06: listado autenticado de inactivos |
+| Seguridad | #42 | PBKDF2 600k, proxies de confianza y SQL local |
+| Evidencia | #43 | Sonar sobre `Program.cs`, capturas y conteos v1.0.1 |
 
 Los PR de las fases 0–9, el fix de semillas, la entrega Postman y el pipeline de release (#29) se
-fusionaron con checks verdes. El PR #26 se fusionó a `main` y se creó el tag `v1.0.0` con imágenes,
-cobertura HTML y reporte Newman.
+fusionaron con checks verdes. Los PR #40–#43 añadieron hardening, RF-06, seguridad y evidencias;
+`develop` se fusionó a `main` y se creó el tag `v1.0.1` con imágenes, cobertura HTML y reporte Newman.
 
 ## 8. Decisiones conscientes
 
