@@ -5,7 +5,7 @@ Verificación final del repositorio antes de `develop -> main`.
 ## 1. Calidad y pruebas
 
 - [x] `dotnet build -c Release`: 0 warnings, 0 errors.
-- [x] 112 pruebas: 64 unitarias, 34 de contrato y 14 de integración con SQL Server 2022.
+- [x] 113 pruebas: 64 unitarias, 34 de contrato y 15 de integración con SQL Server 2022.
 - [x] Quality gate de SonarCloud en verde en todos los PR.
 - [x] `dotnet list package --vulnerable --include-transitive` sin dependencias vulnerables.
 - [x] Gitleaks sobre el historial sin hallazgos; CodeQL para C# en verde.

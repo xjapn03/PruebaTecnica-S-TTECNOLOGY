@@ -95,6 +95,31 @@ public sealed class SqlServerFixture : IAsyncLifetime
         return builder.ConnectionString;
     }
 
+    public async Task<IReadOnlyList<SeedProducto>> GetSeedProductsAsync()
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT Nombre, Descripcion, Precio, Stock " +
+            "FROM PruebaTecnica.dbo.Productos ORDER BY Id;";
+
+        var rows = new List<SeedProducto>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            rows.Add(new SeedProducto(
+                reader.GetString(0),
+                reader.IsDBNull(1) ? null : reader.GetString(1),
+                reader.GetDecimal(2),
+                reader.GetInt32(3)));
+        }
+
+        return rows;
+    }
+
+    public sealed record SeedProducto(string Nombre, string? Descripcion, decimal Precio, int Stock);
+
     public async Task<IReadOnlyList<string>> GetColumnNamesAsync()
     {
         await using var connection = new SqlConnection(ConnectionString);
