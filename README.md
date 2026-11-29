@@ -1,8 +1,7 @@
 # Prueba Técnica — CRUD de Productos (.NET 10 + SQL Server)
 
-API REST para la gestión de productos con eliminación lógica, validaciones de negocio y un pipeline
-de calidad y seguridad automatizado. La autenticación JWT es una extensión del perfil DevSecOps y
-está planificada para la Fase 5.
+API REST para la gestión de productos con eliminación lógica, validaciones de negocio,
+autenticación JWT en las escrituras y un pipeline de calidad y seguridad automatizado.
 
 Este repositorio implementa el enunciado de la prueba técnica y, además, demuestra el enfoque
 DevSecOps que exige la vacante: Clean Architecture pragmática, SAST en CI/CD, gestión segura de
@@ -21,7 +20,7 @@ Requisitos versionados: [`docs/requirements/`](docs/requirements/README.md).
 | Documentación | OpenAPI nativo de .NET 10 + Swagger UI en `/swagger` |
 | Persistencia | Entity Framework Core 10 + SQL Server 2022 |
 | Validación | FluentValidation |
-| Autenticación | JWT Bearer (HMAC-SHA256) — planificado, Fase 5 |
+| Autenticación | JWT Bearer (HMAC-SHA256), PBKDF2 y rate limit |
 | Pruebas | xUnit; Testcontainers con SQL Server real — planificado, Fase 6 |
 | Calidad y seguridad | SonarCloud, `dotnet list package --vulnerable` |
 | Base de datos | SQL Server 2022; Docker Compose — planificado, Fase 7 |
@@ -38,12 +37,12 @@ flowchart TD
     Client["Cliente HTTP / Swagger UI"]
 
     subgraph ApiLayer["PruebaTecnica.Api"]
-        MW["Middleware Pipeline<br/>ExceptionHandler · SecurityHeaders · RateLimiter/AuthN (Fase 5)"]
+        MW["Middleware Pipeline<br/>ExceptionHandler · SecurityHeaders · RateLimiter · AuthN/AuthZ"]
         EP["Minimal API Endpoints"]
     end
 
     subgraph AppLayer["PruebaTecnica.Application"]
-        SVC["ProductoService<br/>AuthService (Fase 5)"]
+        SVC["ProductoService / AuthService"]
         VAL["FluentValidation"]
     end
 
@@ -53,7 +52,7 @@ flowchart TD
 
     subgraph InfraLayer["PruebaTecnica.Infrastructure"]
         REPO["ProductoRepository"]
-        SEC["JwtTokenService / Pbkdf2PasswordHasher (Fase 5)"]
+        SEC["JwtTokenService / Pbkdf2PasswordHasher"]
         DB[("SQL Server 2022")]
     end
 
@@ -82,7 +81,7 @@ flowchart TD
 |---|---|---|
 | Domain | Entidad `Producto`, invariantes, excepciones de dominio | Solo BCL |
 | Application | Casos de uso, DTOs, validadores, interfaces | Domain |
-| Infrastructure | `DbContext`, repositorio; JWT y hashing planificados para la Fase 5 | Domain + Application |
+| Infrastructure | `DbContext`, repositorio, JWT y hashing | Domain + Application |
 | Api | Endpoints, middleware, DI, configuración | Todas las anteriores |
 
 ### Flujo de una petición
@@ -133,12 +132,10 @@ La tabla `Productos` es la única entidad del alcance. La eliminación es lógic
 
 ---
 
-## Autenticación (planificada, Fase 5)
+## Autenticación
 
-> Planificada para la Fase 5. Hoy las escrituras son públicas; la protección llega con esa fase y
-> las lecturas son públicas por diseño.
-
-Las lecturas son públicas. Las escrituras requerirán un JWT emitido por `POST /api/auth/token`.
+Las lecturas son públicas. Las escrituras requieren un JWT emitido por `POST /api/auth/token`.
+El endpoint de token tiene rate limit de ventana fija (10 solicitudes por minuto y por IP).
 
 ```mermaid
 sequenceDiagram
@@ -158,7 +155,7 @@ sequenceDiagram
     A-->>C: 201 Created + Location
 ```
 
-Controles planificados (Fase 5):
+Controles aplicados:
 
 - Algoritmo fijado explícitamente (`ValidAlgorithms = [HmacSha256]`) para bloquear `alg:none` y la confusión de algoritmos.
 - Validación de `exp`, `nbf`, `iss`, `aud` y firma; `ClockSkew` reducido.
@@ -190,7 +187,7 @@ flowchart LR
 | Minimal APIs | El alcance es un CRUD de una entidad. La lógica reside en Application, por lo que una migración futura a Controllers no exige reescribir el dominio. |
 | OpenAPI nativo + Swagger UI | .NET 10 genera el documento OpenAPI con `Microsoft.AspNetCore.OpenApi` (el enfoque actual del framework) y Swagger UI lo expone en `/swagger`, cumpliendo el requisito del enunciado sin un generador de documento de terceros. |
 | Sin CQRS ni MediatR | Añaden ceremonia sin valor para una sola entidad. |
-| JWT en lugar de API key (Fase 5) | Se usarán tokens stateless con expiración corta, validación de claims y algoritmo fijado; alineado con el control de acceso de la vacante. |
+| JWT en lugar de API key | Tokens stateless con expiración corta, validación de claims y algoritmo fijado; alineado con el control de acceso de la vacante. |
 | SonarCloud como SAST | Calidad y seguridad en una plataforma; gratuito para repositorios públicos. CodeQL se evaluó como alternativa y queda como trabajo futuro. |
 | Testcontainers con SQL Server real (Fase 6) | Las pruebas de integración validarán el mismo motor y el `database.sql` entregable, no un proveedor en memoria. |
 | `database.sql` como fuente canónica | Requisito del enunciado. Se evita duplicar el esquema con migraciones de EF Core. |
@@ -204,9 +201,12 @@ flowchart LR
 
 | Riesgo | Mitigación actual |
 |---|---|
+| A01 Broken Access Control | JWT obligatorio en POST/PUT/DELETE; lecturas públicas; Swagger `Authorize` configurado. |
+| A02 Cryptographic Failures | HMAC-SHA256, clave de 32+ bytes fuera del repositorio y PBKDF2 para credenciales. |
 | A03 Injection | EF Core con LINQ y consultas parametrizadas; sin concatenación de SQL. |
 | A04 Insecure Design | Invariantes en el dominio y validación de formato en DTOs. |
 | A05 Security Misconfiguration | ProblemDetails, 500 genérico sin stack traces, cabeceras de seguridad y secretos fuera del repositorio. |
+| A07 Identification and Authentication Failures | Token de 60 minutos, validación de firma/algoritmo/claims, errores genéricos y rate limit en `/api/auth/token`. |
 | A08 Software and Data Integrity Failures | Verificación de dependencias vulnerables en CI. |
 | A09 Security Logging and Monitoring Failures | Errores inesperados registrados en servidor; el cliente solo recibe un mensaje genérico. |
 | A10 SSRF | No aplica: la API no consume URLs externas. |
@@ -215,12 +215,9 @@ flowchart LR
 
 | Riesgo | Trabajo pendiente |
 |---|---|
-| A01 Broken Access Control | JWT en escrituras y Swagger `Authorize` (Fase 5, #6). |
-| A02 Cryptographic Failures | HMAC-SHA256 y PBKDF2 para credenciales (Fase 5, #6). |
-| A05 Security Misconfiguration | HTTPS/HSTS fuera de Development, `AllowedHosts` por entorno y Swagger protegido (Fase 5/7, #17). |
-| A07 Identification and Authentication Failures | Rate limit en `/api/auth/token` (Fase 5, #6). |
+| A05 Security Misconfiguration | HTTPS/HSTS fuera de Development, `AllowedHosts` por entorno y Swagger protegido (Fase 7, #17). |
 | A08 Software and Data Integrity Failures | Escaneo de secretos, CodeQL/SAST adicional y actions fijadas por SHA (Fase 8, #19). |
-| A09 Security Logging and Monitoring Failures | Revisión de logs para garantizar que no contienen secretos (Fase 5/7, #5/#17). |
+| A09 Security Logging and Monitoring Failures | Revisión de logs para garantizar que no contienen secretos (Fase 7, #17). |
 
 ---
 
@@ -275,8 +272,8 @@ la API arrancará después de la inicialización.
 
 ### Opción B — Local
 
-> Para ejecutar el CRUD actual solo se necesita la cadena de conexión. Las claves JWT y el hash de
-> credenciales se configurarán en la Fase 5.
+> Configura la cadena de conexión y las claves JWT. Las credenciales demo son `admin` /
+> `Admin123!`; el hash PBKDF2 de ejemplo está en `.env.example`.
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=PruebaTecnica;User Id=sa;Password=TU_PASSWORD;TrustServerCertificate=True;" --project src/PruebaTecnica.Api
@@ -300,18 +297,15 @@ La cadena de conexión se inyecta por configuración, nunca se commitea:
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| POST | `/api/auth/token` | Planificado (Fase 5) | Emitirá un JWT válido por 60 minutos |
+| POST | `/api/auth/token` | Público | Emite un JWT válido por 60 minutos |
 | GET | `/api/productos` | Público | Lista productos activos |
 | GET | `/api/productos/{id}` | Público | Obtiene un producto activo |
-| POST | `/api/productos` | Público temporalmente (JWT en Fase 5) | Crea un producto |
-| PUT | `/api/productos/{id}` | Público temporalmente (JWT en Fase 5) | Actualiza un producto activo |
-| DELETE | `/api/productos/{id}` | Público temporalmente (JWT en Fase 5) | Eliminación lógica |
+| POST | `/api/productos` | JWT | Crea un producto |
+| PUT | `/api/productos/{id}` | JWT | Actualiza un producto activo |
+| DELETE | `/api/productos/{id}` | JWT | Eliminación lógica |
 | GET | `/health` | Público | Estado del servicio |
 
 ### Ejemplo de uso
-
-> El ejemplo con token corresponde a la Fase 5. Mientras tanto, POST/PUT/DELETE se pueden probar
-> sin la cabecera `Authorization`.
 
 ```bash
 # 1. Obtener token
@@ -439,7 +433,7 @@ Reglas:
 - [x] Fase 2 — Application, DTOs y validación.
 - [x] Fase 3 — Infrastructure y `database.sql`.
 - [x] Fase 4 — API core, ProblemDetails y Swagger.
-- [ ] Fase 5 — Autenticación JWT y rate limit.
+- [x] Fase 5 — Autenticación JWT y rate limit.
 - [ ] Fase 6 — Pruebas de integración con Testcontainers.
 - [ ] Fase 7 — Docker y Docker Compose.
 - [x] Fase 8 — SonarCloud y gate de dependencias (entregado con la Fase 0, PR #11).
