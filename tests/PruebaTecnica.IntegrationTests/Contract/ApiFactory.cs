@@ -20,15 +20,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     internal ApiFactory(string environment)
     {
         _environment = environment;
-        Environment.SetEnvironmentVariable(
-            "ConnectionStrings__Default",
-            "Server=localhost;Database=PruebaTecnicaTests;Integrated Security=True;TrustServerCertificate=True");
-        Environment.SetEnvironmentVariable("Security__JwtKey", TestSecurity.JwtKey);
-        Environment.SetEnvironmentVariable("Security__JwtIssuer", TestSecurity.Issuer);
-        Environment.SetEnvironmentVariable("Security__JwtAudience", TestSecurity.Audience);
-        Environment.SetEnvironmentVariable("Security__JwtExpirationMinutes", "60");
-        Environment.SetEnvironmentVariable("Security__AuthUser", TestSecurity.User);
-        Environment.SetEnvironmentVariable("Security__AuthPasswordHash", TestSecurity.PasswordHash);
     }
 
     public FakeProductoRepository Repository => _repository;
@@ -44,6 +35,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(_environment);
+
+        TestConfiguration.Apply(builder, TestConfiguration.FakeConnectionString);
 
         builder.ConfigureServices(services =>
         {
