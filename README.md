@@ -408,7 +408,7 @@ Reglas:
 - [x] Fase 1 — Dominio y pruebas unitarias.
 - [x] Fase 2 — Application, DTOs y validación.
 - [x] Fase 3 — Infrastructure y `database.sql`.
-- [ ] Fase 4 — API core, ProblemDetails y Swagger.
+- [x] Fase 4 — API core, ProblemDetails y Swagger.
 - [ ] Fase 5 — Autenticación JWT y rate limit.
 - [ ] Fase 6 — Pruebas de integración con Testcontainers.
 - [ ] Fase 7 — Docker y Docker Compose.
