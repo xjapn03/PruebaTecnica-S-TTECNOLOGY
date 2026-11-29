@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using PruebaTecnica.Application.Interfaces;
+using PruebaTecnica.Application.Security;
 
 namespace PruebaTecnica.Infrastructure.Security;
 
@@ -18,7 +19,7 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
         var parts = storedHash.Split(':');
         if (parts.Length != 3 ||
             !int.TryParse(parts[0], out var iterations) ||
-            iterations <= 0)
+            iterations < PasswordHashPolicy.MinimumIterations)
         {
             return false;
         }

@@ -82,5 +82,5 @@ de producción. Para evidencias, oculta el valor completo del JWT.
 
 La colección se ejecutó contra el Compose local con Newman 6.2.3:
 
-- Carpetas `00`–`05`: 17 requests y 52 assertions aprobadas.
+- Carpetas `00`–`05`: 19 requests y 57 assertions aprobadas.
 - Carpeta `06`: 11 requests y 12 assertions aprobadas, con `429` en el intento `11/11`.

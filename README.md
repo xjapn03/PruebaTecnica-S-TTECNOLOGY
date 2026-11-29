@@ -244,7 +244,8 @@ Controles aplicados:
 - Algoritmo fijado explícitamente (`ValidAlgorithms = [HmacSha256]`) para bloquear `alg:none` y la confusión de algoritmos.
 - Validación de `exp`, `nbf`, `iss`, `aud` y firma; `ClockSkew` reducido.
 - Clave de firma (`Security__JwtKey`, mínimo 32 bytes) fuera del repositorio.
-- Credenciales comparadas contra un hash PBKDF2 con `CryptographicOperations.FixedTimeEquals`.
+- Credenciales comparadas contra un hash PBKDF2-SHA256 con al menos 600.000 iteraciones y
+  `CryptographicOperations.FixedTimeEquals`; el arranque rechaza hashes por debajo del mínimo.
 - Rate limit de ventana fija sobre `/api/auth/token`.
 
 ---
@@ -272,6 +273,8 @@ flowchart LR
 | OpenAPI nativo + Swagger UI | .NET 10 genera el documento OpenAPI con `Microsoft.AspNetCore.OpenApi` (el enfoque actual del framework) y Swagger UI lo expone en `/swagger`, cumpliendo el requisito del enunciado sin un generador de documento de terceros. |
 | Sin CQRS ni MediatR | Añaden ceremonia sin valor para una sola entidad. |
 | JWT en lugar de API key | Tokens stateless con expiración corta, validación de claims y algoritmo fijado; alineado con el control de acceso de la vacante. |
+| PBKDF2-SHA256 con 600.000 iteraciones | Sigue la recomendación vigente de OWASP para contraseñas y el arranque rechaza hashes más débiles. |
+| `ForwardedHeaders` con allowlist | Detrás de un proxy, el rate limit necesita la IP real; solo se aceptan `X-Forwarded-*` de proxies configurados. |
 | SonarCloud + CodeQL como SAST | SonarCloud aporta calidad y cobertura; CodeQL añade análisis de flujo de datos específico de C#. |
 | Testcontainers con SQL Server 2022 | Las pruebas de integración validan el mismo motor y el `database.sql` entregable, no un proveedor en memoria. |
 | `database.sql` como fuente canónica | Requisito del enunciado. Se evita duplicar el esquema con migraciones de EF Core. |
@@ -286,10 +289,10 @@ flowchart LR
 | Riesgo | Mitigación actual |
 |---|---|
 | A01 Broken Access Control | JWT obligatorio en POST/PUT/DELETE y en `?incluirInactivos=true`; lecturas públicas; Swagger `Authorize` configurado. |
-| A02 Cryptographic Failures | HMAC-SHA256, clave de 32+ bytes fuera del repositorio y PBKDF2 para credenciales. |
+| A02 Cryptographic Failures | HMAC-SHA256, clave de 32+ bytes fuera del repositorio y PBKDF2-SHA256 con 600.000 iteraciones como mínimo. |
 | A03 Injection | EF Core con LINQ y consultas parametrizadas; sin concatenación de SQL. |
 | A04 Insecure Design | Invariantes en el dominio y validación de formato en DTOs. |
-| A05 Security Misconfiguration | ProblemDetails, 500 genérico sin stack traces, cabeceras de seguridad, `AllowedHosts` por entorno, HTTPS/HSTS configurable, Swagger con flag y login de aplicación con permisos mínimos. |
+| A05 Security Misconfiguration | ProblemDetails, 500 genérico sin stack traces, cabeceras de seguridad, `AllowedHosts` por entorno, HTTPS/HSTS configurable, `ForwardedHeaders` solo desde proxies conocidos, Swagger con flag, SQL Server en loopback y login de aplicación con permisos mínimos. |
 | A07 Identification and Authentication Failures | Token de 60 minutos, validación de firma/algoritmo/claims, errores genéricos y rate limit en `/api/auth/token`. |
 | A08 Software and Data Integrity Failures | Verificación de dependencias vulnerables, Gitleaks sobre el historial, CodeQL para C# y actions fijadas por SHA. |
 | A09 Security Logging and Monitoring Failures | Errores inesperados registrados en servidor sin secretos; el cliente solo recibe un mensaje genérico. |
@@ -344,6 +347,10 @@ Servicios:
 - `sqlserver`: SQL Server 2022 con volumen persistente y healthcheck.
 - `db-init`: espera al healthcheck, ejecuta `database.sql` y termina.
 - `api`: arranca cuando `db-init` finaliza correctamente, con usuario no root.
+
+SQL Server se publica solo en `127.0.0.1:1433` para que `sqlcmd` y las pruebas locales funcionen sin
+exponer el puerto a la red. Si usas un proxy inverso delante de la API, declara su IP en
+`Security__KnownProxies__0` para que `X-Forwarded-For` y `X-Forwarded-Proto` sean confiables.
 
 - API: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger`
