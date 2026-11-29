@@ -1,0 +1,16 @@
+.git
+.gitignore
+.github
+.vs
+.idea
+.vscode
+**/bin
+**/obj
+**/TestResults
+**/*.user
+.env
+.env.*
+!.env.example
+docs
+tests
+README.md

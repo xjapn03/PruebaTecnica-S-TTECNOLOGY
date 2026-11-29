@@ -23,7 +23,7 @@ Requisitos versionados: [`docs/requirements/`](docs/requirements/README.md).
 | Autenticación | JWT Bearer (HMAC-SHA256), PBKDF2 y rate limit |
 | Pruebas | xUnit; Testcontainers con SQL Server 2022 real |
 | Calidad y seguridad | SonarCloud, `dotnet list package --vulnerable` |
-| Base de datos | SQL Server 2022; Docker Compose — planificado, Fase 7 |
+| Base de datos | SQL Server 2022; Docker Compose |
 | CI/CD | GitHub Actions |
 
 ---
@@ -215,16 +215,16 @@ flowchart LR
 
 | Riesgo | Trabajo pendiente |
 |---|---|
-| A05 Security Misconfiguration | HTTPS/HSTS fuera de Development, `AllowedHosts` por entorno y Swagger protegido (Fase 7, #17). |
-| A08 Software and Data Integrity Failures | Escaneo de secretos, CodeQL/SAST adicional y actions fijadas por SHA (Fase 8, #19). |
-| A09 Security Logging and Monitoring Failures | Revisión de logs para garantizar que no contienen secretos (Fase 7, #17). |
+| A05 Security Misconfiguration | HTTPS/HSTS fuera de Development, `AllowedHosts` por entorno y Swagger protegido (#17). |
+| A08 Software and Data Integrity Failures | Escaneo de secretos, CodeQL/SAST adicional y actions fijadas por SHA (#19). |
+| A09 Security Logging and Monitoring Failures | Revisión de logs para garantizar que no contienen secretos (#17). |
 
 ---
 
 ## Requisitos
 
 - .NET 10 SDK.
-- Docker para SQL Server, las pruebas de integración y la ejecución con Compose.
+- Docker con Compose v2 para SQL Server, las pruebas de integración y la ejecución con un solo comando.
 - SQL Server 2022 si se ejecuta sin contenedores.
 
 ---
@@ -251,22 +251,26 @@ CREATE TABLE Productos
 
 ## Ejecución
 
-### Opción A — Docker Compose (planificada, Fase 7)
-
-> El archivo `docker-compose.yml` todavía no existe. Este bloque describe el objetivo de la Fase 7.
+### Opción A — Docker Compose
 
 ```bash
 cp .env.example .env
-# Editar .env con valores propios (contraseña de SQL Server, clave JWT y hash de credenciales)
+# Editar .env: contraseña de SQL Server y clave JWT (openssl rand -base64 48)
 docker compose up -d --build
 ```
+
+Servicios:
+
+- `sqlserver`: SQL Server 2022 con volumen persistente y healthcheck.
+- `db-init`: espera al healthcheck, ejecuta `database.sql` y termina.
+- `api`: arranca cuando `db-init` finaliza correctamente, con usuario no root.
 
 - API: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger`
 - Health check: `http://localhost:8080/health`
 
-Cuando se implemente, el servicio `db-init` ejecutará `database.sql` cuando SQL Server esté sano y
-la API arrancará después de la inicialización.
+Para detener el entorno: `docker compose down`. Para borrar también los datos:
+`docker compose down -v`.
 
 ### Opción B — Local
 
@@ -286,8 +290,8 @@ dotnet run --project src/PruebaTecnica.Api
 La cadena de conexión se inyecta por configuración, nunca se commitea:
 
 - Local: User Secrets (`ConnectionStrings:Default`).
-- Docker: variable de entorno `ConnectionStrings__Default` (cuando exista Compose en la Fase 7).
-- CI: configuración del contenedor de pruebas (cuando existan las pruebas reales en la Fase 6).
+- Docker: `docker-compose.yml` inyecta `ConnectionStrings__Default` contra el servicio `sqlserver`.
+- CI: Testcontainers crea su propio SQL Server para las pruebas de integración.
 
 ---
 
@@ -368,8 +372,9 @@ El workflow `.github/workflows/ci.yml` se ejecuta en `main` y `develop`, y en ca
 3. Publica el análisis en SonarCloud (`SONAR_TOKEN` como secreto de GitHub).
 4. Falla si `dotnet list package --vulnerable --include-transitive` encuentra dependencias vulnerables.
 
-La construcción de la imagen Docker se añadirá en la Fase 7, cuando exista `Dockerfile`. El
-escaneo de secretos, CodeQL y el pin de actions por SHA se planificaron en #19.
+Un job adicional, `docker-build`, construye las imágenes de la API y de `db-init` y valida la
+sintaxis de `docker-compose.yml`. El escaneo de secretos, CodeQL y el pin de actions por SHA se
+planificaron en #19.
 
 ---
 
@@ -378,6 +383,7 @@ escaneo de secretos, CodeQL y el pin de actions por SHA se planificaron en #19.
 ```text
 .
 ├── .github/                 # CI, plantillas de issues y PR, labels, dependabot
+├── docker/                  # Script de inicialización de la base
 ├── docs/requirements/       # Requisitos funcionales, seguridad y decisiones
 ├── src/
 │   ├── PruebaTecnica.Domain/
@@ -388,11 +394,11 @@ escaneo de secretos, CodeQL y el pin de actions por SHA se planificaron en #19.
 │   ├── PruebaTecnica.UnitTests/
 │   └── PruebaTecnica.IntegrationTests/   # Contract/ + Integration/ (Testcontainers)
 ├── database.sql
+├── Dockerfile
+├── Dockerfile.dbinit
+├── docker-compose.yml
 └── PruebaTecnica.sln
 ```
-
-Los archivos `docker-compose.yml`, `Dockerfile`, `Dockerfile.dbinit` y `tools/` se añadirán en la
-Fase 7; no forman parte del estado actual.
 
 ---
 
@@ -434,6 +440,6 @@ Reglas:
 - [x] Fase 4 — API core, ProblemDetails y Swagger.
 - [x] Fase 5 — Autenticación JWT y rate limit.
 - [x] Fase 6 — Pruebas de integración con Testcontainers y SQL Server 2022.
-- [ ] Fase 7 — Docker y Docker Compose.
+- [x] Fase 7 — Docker y Docker Compose.
 - [x] Fase 8 — SonarCloud y gate de dependencias (entregado con la Fase 0, PR #11).
 - [ ] Fase 9 — Documentación final y artefactos de GitHub.
