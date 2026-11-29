@@ -25,23 +25,16 @@ BEGIN
 END;
 GO
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Productos WHERE Nombre = 'Laptop')
-BEGIN
-    INSERT INTO dbo.Productos (Nombre, Descripcion, Precio, Stock, Activo, FechaCreacion)
-    VALUES ('Laptop', 'Laptop de 14 pulgadas', 1200.00, 10, 1, GETUTCDATE());
-END;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM dbo.Productos WHERE Nombre = 'Mouse')
-BEGIN
-    INSERT INTO dbo.Productos (Nombre, Descripcion, Precio, Stock, Activo, FechaCreacion)
-    VALUES ('Mouse', 'Mouse inalambrico', 25.00, 50, 1, GETUTCDATE());
-END;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM dbo.Productos WHERE Nombre = 'Teclado')
-BEGIN
-    INSERT INTO dbo.Productos (Nombre, Descripcion, Precio, Stock, Activo, FechaCreacion)
-    VALUES ('Teclado', 'Teclado mecanico', 80.00, 30, 1, GETUTCDATE());
-END;
+INSERT INTO dbo.Productos (Nombre, Descripcion, Precio, Stock, Activo, FechaCreacion)
+SELECT semilla.Nombre, semilla.Descripcion, semilla.Precio, semilla.Stock, 1, GETUTCDATE()
+FROM (VALUES
+    ('Laptop', 'Laptop de 14 pulgadas', 1200.00, 10),
+    ('Mouse', 'Mouse inalambrico', 25.00, 50),
+    ('Teclado', 'Teclado mecanico', 80.00, 30)
+) AS semilla (Nombre, Descripcion, Precio, Stock)
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM dbo.Productos AS producto
+    WHERE producto.Nombre = semilla.Nombre
+);
 GO
