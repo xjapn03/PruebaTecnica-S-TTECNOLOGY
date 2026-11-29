@@ -543,7 +543,7 @@ En cada push a `main` y en cada tag `v*` se publican:
 - `ghcr.io/xjapn03/pruebatecnica-api`
 - `ghcr.io/xjapn03/pruebatecnica-dbinit`
 
-Tags de imagen: `main` y `sha-<commit>` en cada push a `main`; `latest`, `1.0.0`, `1.0` y `sha-<commit>` en tags de release.
+Tags de imagen: `main`, `latest` y `sha-<commit>` en cada push a `main`; `1.0.0`, `1.0`, `latest` y `sha-<commit>` en tags de release.
 
 Para crear un release:
 
