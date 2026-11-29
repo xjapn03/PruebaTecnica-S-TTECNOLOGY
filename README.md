@@ -193,7 +193,7 @@ flowchart LR
 | OpenAPI nativo + Swagger UI | .NET 10 genera el documento OpenAPI con `Microsoft.AspNetCore.OpenApi` (el enfoque actual del framework) y Swagger UI lo expone en `/swagger`, cumpliendo el requisito del enunciado sin un generador de documento de terceros. |
 | Sin CQRS ni MediatR | Añaden ceremonia sin valor para una sola entidad. |
 | JWT en lugar de API key | Tokens stateless con expiración corta, validación de claims y algoritmo fijado; alineado con el control de acceso de la vacante. |
-| SonarCloud como SAST | Calidad y seguridad en una plataforma; gratuito para repositorios públicos. CodeQL se evaluó como alternativa y queda como trabajo futuro. |
+| SonarCloud + CodeQL como SAST | SonarCloud aporta calidad y cobertura; CodeQL añade análisis de flujo de datos específico de C#. |
 | Testcontainers con SQL Server 2022 | Las pruebas de integración validan el mismo motor y el `database.sql` entregable, no un proveedor en memoria. |
 | `database.sql` como fuente canónica | Requisito del enunciado. Se evita duplicar el esquema con migraciones de EF Core. |
 | Eliminación lógica | Requisito de negocio. `Activo = 0` preserva el historial y evita borrados accidentales. |
@@ -212,15 +212,9 @@ flowchart LR
 | A04 Insecure Design | Invariantes en el dominio y validación de formato en DTOs. |
 | A05 Security Misconfiguration | ProblemDetails, 500 genérico sin stack traces, cabeceras de seguridad, `AllowedHosts` por entorno, HTTPS/HSTS configurable, Swagger con flag y login de aplicación con permisos mínimos. |
 | A07 Identification and Authentication Failures | Token de 60 minutos, validación de firma/algoritmo/claims, errores genéricos y rate limit en `/api/auth/token`. |
-| A08 Software and Data Integrity Failures | Verificación de dependencias vulnerables en CI. |
+| A08 Software and Data Integrity Failures | Verificación de dependencias vulnerables, Gitleaks sobre el historial, CodeQL para C# y actions fijadas por SHA. |
 | A09 Security Logging and Monitoring Failures | Errores inesperados registrados en servidor sin secretos; el cliente solo recibe un mensaje genérico. |
 | A10 SSRF | No aplica: la API no consume URLs externas. |
-
-### Planificado
-
-| Riesgo | Trabajo pendiente |
-|---|---|
-| A08 Software and Data Integrity Failures | Escaneo de secretos, CodeQL/SAST adicional y actions fijadas por SHA (#19). |
 
 ---
 
@@ -382,10 +376,12 @@ El workflow `.github/workflows/ci.yml` se ejecuta en `main` y `develop`, y en ca
    con cobertura en formato OpenCover.
 3. Publica el análisis en SonarCloud (`SONAR_TOKEN` como secreto de GitHub).
 4. Falla si `dotnet list package --vulnerable --include-transitive` encuentra dependencias vulnerables.
+5. Ejecuta Gitleaks sobre el historial (`.github/workflows/secrets.yml`) y CodeQL sobre C#
+   (`.github/workflows/codeql.yml`).
 
 Un job adicional, `docker-build`, construye las imágenes de la API y de `db-init` y valida la
-sintaxis de `docker-compose.yml`. El escaneo de secretos, CodeQL y el pin de actions por SHA se
-planificaron en #19.
+sintaxis de `docker-compose.yml`. Todas las actions de los workflows están fijadas por SHA y
+Dependabot las mantiene actualizadas.
 
 ---
 
@@ -405,6 +401,7 @@ planificaron en #19.
 │   ├── PruebaTecnica.UnitTests/
 │   └── PruebaTecnica.IntegrationTests/   # Contract/ + Integration/ (Testcontainers)
 ├── database.sql
+├── gitleaks.toml
 ├── Dockerfile
 ├── Dockerfile.dbinit
 ├── docker-compose.yml
