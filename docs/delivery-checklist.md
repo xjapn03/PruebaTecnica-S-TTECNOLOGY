@@ -73,10 +73,11 @@ Verificación final del repositorio antes de `develop -> main`.
 | Fix | #27 | Semillas alineadas al enunciado |
 | Release | #26 | `develop` → `main` (abierto; pendiente de validación manual) |
 | Entrega | #28 | Colección Postman, environment y evidencias |
+| Entrega continua | #29 | Artefactos TRX/cobertura/Newman, GHCR y releases |
 
-Los PR de las fases 0–9 y el fix de semillas se fusionaron con checks verdes y validación del
-propietario. El PR #26 (release) sigue abierto: no se fusiona hasta completar la validación manual,
-añadir las capturas y recibir la decisión del propietario.
+Los PR de las fases 0–9, el fix de semillas y la entrega Postman se fusionaron con checks verdes y
+validación del propietario. El PR #26 (release) sigue abierto: no se fusiona hasta fusionar #29,
+validar el pipeline de release y recibir la decisión del propietario.
 
 ## 8. Decisiones conscientes
 
