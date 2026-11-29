@@ -224,7 +224,7 @@ flowchart LR
 ## Requisitos
 
 - .NET 10 SDK.
-- Docker (o Podman con el shim de Docker) para SQL Server y la ejecución con Compose.
+- Docker para SQL Server, las pruebas de integración y la ejecución con Compose.
 - SQL Server 2022 si se ejecuta sin contenedores.
 
 ---
@@ -267,8 +267,6 @@ docker compose up -d --build
 
 Cuando se implemente, el servicio `db-init` ejecutará `database.sql` cuando SQL Server esté sano y
 la API arrancará después de la inicialización.
-
-> Nota: en Fedora, `docker` puede ser el shim de Podman. El pipeline de CI usa Docker nativo.
 
 ### Opción B — Local
 
@@ -355,14 +353,8 @@ dotnet test tests/PruebaTecnica.IntegrationTests
   el `database.sql` real (incluido el splitter de `GO`) y prueba 200/201/204/400/401/404, la
   eliminación lógica y la idempotencia del script.
 
-El primer arranque descarga la imagen de SQL Server (~1.7 GB). Con Docker nativo no hace falta nada
-más. Con Podman (Fedora) hay que exponer el socket y desactivar Ryuk:
-
-```bash
-podman system service --time=0 &
-export DOCKER_HOST="unix://${XDG_RUNTIME_DIR}/podman/podman.sock"
-export TESTCONTAINERS_RYUK_DISABLED=true
-```
+La suite de integración requiere Docker. El primer arranque descarga la imagen de SQL Server
+(~1.7 GB).
 
 ---
 
