@@ -17,6 +17,6 @@ app.UseSwaggerUI(options =>
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
-app.Run();
+await app.RunAsync();
 
 public partial class Program { }
