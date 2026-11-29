@@ -543,7 +543,7 @@ En cada push a `main` y en cada tag `v*` se publican:
 - `ghcr.io/xjapn03/pruebatecnica-api`
 - `ghcr.io/xjapn03/pruebatecnica-dbinit`
 
-Tags de imagen: `latest` en `main`, `1.0.0` y `1.0` en tags, y `sha-<commit>` en ambos casos.
+Tags de imagen: `main` y `sha-<commit>` en cada push a `main`; `latest`, `1.0.0`, `1.0` y `sha-<commit>` en tags de release.
 
 Para crear un release:
 
@@ -562,7 +562,8 @@ Para levantar la versión publicada:
 IMAGE_TAG=1.0.0 docker compose -f docker-compose.release.yml up -d
 ```
 
-El Compose de release usa las imágenes de GHCR en lugar de compilar localmente.
+El Compose de release usa las imágenes de GHCR en lugar de compilar localmente. Release actual:
+[`v1.0.0`](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/releases/tag/v1.0.0).
 
 ---
 
