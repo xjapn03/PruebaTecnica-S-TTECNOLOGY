@@ -20,8 +20,18 @@ Verificación final del repositorio antes de `develop -> main`.
 - [x] `POST /api/productos` con token devuelve 201 y `Location`.
 - [x] `DELETE /api/productos/{id}` devuelve 204; el `GET` posterior devuelve 404 y la fila conserva `Activo = 0`.
 - [x] `docker compose down -v` no deja contenedores ni volumen.
+- [x] `postman/PruebaTecnica.postman_collection.json` y `postman/PruebaTecnica-Local.postman_environment.json` importan sin errores.
+- [x] La colección se ejecuta en orden (`00`–`05`) sin editar requests y guarda `productoId` automáticamente.
+- [x] La carpeta `06 · Rate limit` devuelve 429 al agotar la ventana de 10 solicitudes por minuto.
 
-## 3. Seguridad
+## 3. Validación manual y evidencias
+
+- [x] `postman/README.md` documenta importación, orden, resultados y solución de problemas.
+- [x] Capturas 01–13 añadidas a `docs/evidence/` con los nombres exactos.
+- [x] Galería de evidencias integrada en el README.
+- [x] Ninguna captura muestra tokens completos, contraseñas ni cadenas de conexión.
+
+## 4. Seguridad
 
 - [x] Sin secretos versionados; `.env` está en `.gitignore`.
 - [x] JWT HS256 con `iss`, `aud`, `exp`, `nbf`, firma y `ValidAlgorithms` estricto.
@@ -31,13 +41,13 @@ Verificación final del repositorio antes de `develop -> main`.
 - [x] 500 genérico sin stack traces ni detalles de SQL Server.
 - [x] Gitleaks con allowlist explícita para credenciales demo y fixtures de prueba.
 
-## 4. Trazabilidad
+## 5. Trazabilidad
 
 - [x] Requisitos RF/RS/RNF en `docs/requirements/` con issue y estado.
 - [x] Épica #15 con fases, PRs y hardening.
-- [x] Decisiones abiertas registradas: RF-06, zona horaria, semillas, precio y Swagger.
+- [x] Decisiones abiertas registradas: RF-06, zona horaria, semillas, precio, Swagger y Postman.
 
-## 5. Pull requests
+## 6. Pull requests
 
 | Fase | PR | Tema |
 |---|---|---|
@@ -51,13 +61,21 @@ Verificación final del repositorio antes de `develop -> main`.
 | 7 | #22 | Docker, `db-init` y Compose |
 | 8 | #11 | SonarCloud y gate de dependencias (incluido en el bootstrap) |
 | 9 | #25 | Documentación final y checklist |
+| Fix | #27 | Semillas alineadas al enunciado |
+| Release | #26 | `develop` → `main` (abierto; pendiente de validación manual) |
+| Entrega | #28 | Colección Postman, environment y evidencias |
 
-Todos los PR se fusionaron con checks verdes y validación del propietario del repositorio.
+Los PR de las fases 0–9 y el fix de semillas se fusionaron con checks verdes y validación del
+propietario. El PR #26 (release) sigue abierto: no se fusiona hasta completar la validación manual,
+añadir las capturas y recibir la decisión del propietario.
 
-## 6. Decisiones conscientes
+## 7. Decisiones conscientes
 
 - RF-06 (`?incluirInactivos`) queda como decisión abierta; el enunciado no lo exige.
 - El Compose local sirve HTTP en `8080` con `Security__RequireHttps=false`; en producción TLS se
   termina en un proxy inverso o se habilita el flag con un certificado válido.
 - `TrustServerCertificate=True` es una comodidad local; producción usa un certificado confiable y
   `Encrypt=True;TrustServerCertificate=False`.
+- La colección Postman usa las credenciales demo (`admin` / `Admin123!`) en el environment y guarda
+  el JWT y el id creado en variables de colección; no se versionan tokens reales.
+- Las capturas se guardan en `docs/evidence/` y la galería está integrada en el README.

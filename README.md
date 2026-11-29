@@ -7,6 +7,9 @@ Este repositorio implementa el enunciado de la prueba técnica y, además, demue
 DevSecOps que exige la vacante: Clean Architecture pragmática, SAST en CI/CD, gestión segura de
 secretos y remediación de OWASP Top 10.
 
+Incluye una colección Postman con su environment para que el evaluador valide todo el flujo sin
+escribir comandos: token, CRUD, validaciones, `401` y rate limit.
+
 Requisitos versionados: [`docs/requirements/`](docs/requirements/README.md).
 
 ---
@@ -22,6 +25,7 @@ Requisitos versionados: [`docs/requirements/`](docs/requirements/README.md).
 | Validación | FluentValidation |
 | Autenticación | JWT Bearer (HMAC-SHA256), PBKDF2 y rate limit |
 | Pruebas | xUnit; Testcontainers con SQL Server 2022 real |
+| Prueba manual | Postman: colección y environment en [`postman/`](postman/README.md) |
 | Calidad y seguridad | SonarCloud, `dotnet list package --vulnerable` |
 | Base de datos | SQL Server 2022; Docker Compose |
 | CI/CD | GitHub Actions |
@@ -223,6 +227,7 @@ flowchart LR
 - .NET 10 SDK.
 - Docker con Compose v2 para SQL Server, las pruebas de integración y la ejecución con un solo comando.
 - SQL Server 2022 si se ejecuta sin contenedores.
+- Postman (recomendado para la validación manual): importa los dos archivos de [`postman/`](postman/README.md).
 
 ---
 
@@ -312,13 +317,39 @@ La cadena de conexión se inyecta por configuración, nunca se commitea:
 | DELETE | `/api/productos/{id}` | JWT | Eliminación lógica |
 | GET | `/health` | Público | Estado del servicio |
 
-### Ejemplo de uso
+### Probar con Postman
+
+La vía recomendada para la validación manual es la colección incluida; no requiere editar requests
+ni escribir comandos.
+
+1. Importa `postman/PruebaTecnica.postman_collection.json` y
+   `postman/PruebaTecnica-Local.postman_environment.json`.
+2. Selecciona el environment **PruebaTecnica - Local**.
+3. Levanta la aplicación con `docker compose up -d --build`.
+4. Ejecuta las carpetas `00` a `05` con **Run collection**.
+5. Espera 60 segundos y ejecuta por separado `06 · Rate limit`.
+
+| Carpeta | Qué valida | Resultado esperado |
+|---|---|---|
+| `00 · Health` | Disponibilidad | `200` con `status: ok` |
+| `01 · Autenticación` | Token y acceso | `200`, `401`, `401` |
+| `02 · Lecturas` | Listado y consulta | `200` solo activos, `404` |
+| `03 · Escrituras (JWT)` | CRUD | `201` + `Location`, `200`, `204` |
+| `04 · Verificación soft delete` | Efecto del DELETE | `404` y ausencia en el listado |
+| `05 · Validaciones` | Reglas del enunciado | `400` con `mensaje` y `errores[]` |
+| `06 · Rate limit` | 10 solicitudes/minuto | 10×`401` y la 11.ª `429` |
+
+La guía completa de importación, orden, rate limit y solución de problemas está en
+[`postman/README.md`](postman/README.md).
+
+### Ejemplo de uso con curl
 
 ```bash
 # 1. Obtener token
 TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/token \
   -H "Content-Type: application/json" \
-  -d '{"usuario":"admin","password":"TU_PASSWORD"}' | jq -r '.accessToken')
+  -d '{"usuario":"admin","password":"TU_PASSWORD"}' \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["accessToken"])')
 
 # 2. Crear producto
 curl -X POST http://localhost:8080/api/productos \
@@ -330,10 +361,14 @@ curl -X POST http://localhost:8080/api/productos \
 curl http://localhost:8080/api/productos
 ```
 
-Errores de validación:
+Los errores de validación conservan el contrato del enunciado (`mensaje` y `errores[]`). La
+respuesta completa es un `ProblemDetails` que añade `title`, `status`, `detail` e `instance`:
 
 ```json
 {
+  "title": "Solicitud inválida",
+  "status": 400,
+  "detail": "Existen errores de validación",
   "mensaje": "Existen errores de validación",
   "errores": [
     "El nombre es obligatorio",
@@ -342,6 +377,41 @@ Errores de validación:
   ]
 }
 ```
+
+### Evidencia de ejecución
+
+Todas las capturas corresponden a una ejecución real sobre `docker compose` con SQL Server 2022.
+Haz clic en cualquier imagen para verla en tamaño completo.
+
+**Autenticación y CRUD**
+
+| Token JWT | Listado de productos activos |
+|:--:|:--:|
+| <a href="docs/evidence/01-postman-token.png"><img src="docs/evidence/01-postman-token.png" width="400" alt="Token JWT emitido"></a><br>**Token JWT** · `200 OK`, `tokenType: Bearer`, `expiresIn: 3600`. El token aparece redactado. | <a href="docs/evidence/02-postman-listar.png"><img src="docs/evidence/02-postman-listar.png" width="400" alt="Listado de productos activos"></a><br>**Listado** · devuelve las tres semillas con `activo: true`. |
+| <a href="docs/evidence/03-postman-crear.png"><img src="docs/evidence/03-postman-crear.png" width="400" alt="Creación de producto"></a><br>**Creación** · `201 Created`, cabecera `Location` e id generado. | <a href="docs/evidence/04-postman-actualizar.png"><img src="docs/evidence/04-postman-actualizar.png" width="400" alt="Actualización de producto"></a><br>**Actualización** · `200 OK` con nombre, precio y stock actualizados. |
+
+**Eliminación lógica**
+
+| DELETE en la API | Fila preservada en SQL Server |
+|:--:|:--:|
+| <a href="docs/evidence/05-postman-eliminar.png"><img src="docs/evidence/05-postman-eliminar.png" width="400" alt="Eliminación lógica"></a><br>**DELETE** · `204 No Content`; el `GET` posterior devuelve `404`. | <a href="docs/evidence/11-db-soft-delete.png"><img src="docs/evidence/11-db-soft-delete.png" width="400" alt="Fila preservada con Activo cero"></a><br>**SQL Server** · la fila permanece con `Activo = 0`. |
+
+**Validación y seguridad**
+
+| Validación `400` | Escritura sin token `401` |
+|:--:|:--:|
+| <a href="docs/evidence/06-postman-validacion-400.png"><img src="docs/evidence/06-postman-validacion-400.png" width="400" alt="Error de validación 400"></a><br>**Validación** · `400` con `mensaje` y `errores[]` del enunciado. | <a href="docs/evidence/07-postman-401.png"><img src="docs/evidence/07-postman-401.png" width="400" alt="Escritura sin token"></a><br>**Autorización** · `401` con `WWW-Authenticate: Bearer`. |
+
+| Rate limit |
+|:--:|
+| <a href="docs/evidence/08-postman-429.png"><img src="docs/evidence/08-postman-429.png" width="800" alt="Rate limit 429"></a><br>**Rate limit** · diez intentos `401` y `429 Too Many Requests` en el intento `11/11`. |
+
+**Operación y calidad**
+
+| Swagger UI | Docker Compose |
+|:--:|:--:|
+| <a href="docs/evidence/09-swagger-authorize.png"><img src="docs/evidence/09-swagger-authorize.png" width="400" alt="Swagger UI con Authorize"></a><br>**Swagger** · esquema Bearer y botón `Authorize` en `/swagger`. | <a href="docs/evidence/10-docker-compose-ps.png"><img src="docs/evidence/10-docker-compose-ps.png" width="400" alt="Servicios de Docker Compose"></a><br>**Compose** · `sqlserver` healthy, `db-init` con exit 0 y `api` arriba. |
+| <a href="docs/evidence/12-tests-113.png"><img src="docs/evidence/12-tests-113.png" width="400" alt="Suite completa de pruebas"></a><br>**Pruebas** · 113 pruebas aprobadas. | <a href="docs/evidence/13-ci-checks.png"><img src="docs/evidence/13-ci-checks.png" width="400" alt="Checks del PR en verde"></a><br>**CI** · Build/Test, Sonar, Docker, Gitleaks y CodeQL en verde. |
 
 ---
 
@@ -364,6 +434,9 @@ dotnet test tests/PruebaTecnica.IntegrationTests
 
 La suite de integración requiere Docker. El primer arranque descarga la imagen de SQL Server
 (~1.7 GB). Estado actual: **64 unitarias + 34 de contrato + 15 de integración = 113 pruebas**.
+
+La colección Postman complementa la suite automatizada: reproduce el flujo del enunciado sobre la
+API real y sirve como evidencia de validación manual.
 
 ---
 
@@ -391,7 +464,10 @@ Dependabot las mantiene actualizadas.
 .
 ├── .github/                 # CI, plantillas de issues y PR, labels, dependabot
 ├── docker/                  # Script de inicialización de la base
-├── docs/requirements/       # Requisitos funcionales, seguridad y decisiones
+├── docs/
+│   ├── evidence/            # Capturas de validación manual
+│   └── requirements/        # Requisitos funcionales, seguridad y decisiones
+├── postman/                 # Colección y environment para la validación manual
 ├── src/
 │   ├── PruebaTecnica.Domain/
 │   ├── PruebaTecnica.Application/

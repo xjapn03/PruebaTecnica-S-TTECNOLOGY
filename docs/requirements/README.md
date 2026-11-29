@@ -30,6 +30,9 @@ identificador estable, un criterio de aceptación verificable, el issue que lo i
    `decimal(18,2)` son **derivados del tipo de dato**, no una regla textual adicional del enunciado.
 5. **Swagger**: el enunciado exige Swagger habilitado. Se mantiene disponible en la entrega y se
    controla con `Security:EnableSwagger` para ocultarlo en producción si se requiere.
+6. **Validación manual**: se entrega `postman/` con una colección ordenada y un environment con las
+   credenciales demo; RNF-03 exige que el flujo se ejecute sin editar requests. Las capturas viven en
+   `docs/evidence/` y no incluyen secretos.
 
 ## Trazabilidad
 
