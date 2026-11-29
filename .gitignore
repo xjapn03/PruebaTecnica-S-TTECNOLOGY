@@ -18,6 +18,11 @@ artifacts/
 
 # Tests and coverage
 TestResults/
+coverage-report/
+newman-report.json
+newman-report.html
+release-evidence-*.tar.gz
+image-digests.txt
 coverage*.xml
 coverage*.json
 coverage*.info
