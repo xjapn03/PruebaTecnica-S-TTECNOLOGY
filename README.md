@@ -407,7 +407,7 @@ Reglas:
 - [x] Fase 0 — Bootstrap, arquitectura base, CI inicial y documentación.
 - [x] Fase 1 — Dominio y pruebas unitarias.
 - [x] Fase 2 — Application, DTOs y validación.
-- [ ] Fase 3 — Infrastructure y `database.sql`.
+- [x] Fase 3 — Infrastructure y `database.sql`.
 - [ ] Fase 4 — API core, ProblemDetails y Swagger.
 - [ ] Fase 5 — Autenticación JWT y rate limit.
 - [ ] Fase 6 — Pruebas de integración con Testcontainers.
