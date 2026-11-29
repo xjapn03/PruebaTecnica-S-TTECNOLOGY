@@ -1,5 +1,7 @@
 # Prueba Técnica — CRUD de Productos (.NET 10 + SQL Server)
 
+[![CI](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/actions/workflows/ci.yml)
+
 API REST para la gestión de productos con eliminación lógica, validaciones de negocio,
 autenticación JWT en las escrituras y un pipeline de calidad y seguridad automatizado.
 
@@ -26,6 +28,7 @@ Requisitos versionados: [`docs/requirements/`](docs/requirements/README.md).
 | Autenticación | JWT Bearer (HMAC-SHA256), PBKDF2 y rate limit |
 | Pruebas | xUnit; Testcontainers con SQL Server 2022 real |
 | Prueba manual | Postman: colección y environment en [`postman/`](postman/README.md) |
+| Entrega continua | GHCR, artefactos de pruebas/Newman y GitHub Releases |
 | Calidad y seguridad | SonarCloud, `dotnet list package --vulnerable` |
 | Base de datos | SQL Server 2022; Docker Compose |
 | CI/CD | GitHub Actions |
@@ -442,19 +445,66 @@ API real y sirve como evidencia de validación manual.
 
 ## CI/CD
 
-El workflow `.github/workflows/ci.yml` se ejecuta en `main` y `develop`, y en cada Pull Request:
+El workflow `.github/workflows/ci.yml` se ejecuta en cada Pull Request, en `main` y `develop`, y en
+los tags `v*`.
 
-1. Restaura y compila la solución con .NET 10.
-2. Ejecuta las pruebas unitarias, de contrato y de integración (Testcontainers con SQL Server 2022)
-   con cobertura en formato OpenCover.
-3. Publica el análisis en SonarCloud (`SONAR_TOKEN` como secreto de GitHub).
-4. Falla si `dotnet list package --vulnerable --include-transitive` encuentra dependencias vulnerables.
-5. Ejecuta Gitleaks sobre el historial (`.github/workflows/secrets.yml`) y CodeQL sobre C#
-   (`.github/workflows/codeql.yml`).
+| Job | Cuándo | Qué hace |
+|---|---|---|
+| `build-test-sonar` | Siempre | Compila, ejecuta las 113 pruebas, genera TRX y cobertura, publica SonarCloud y falla ante dependencias vulnerables. |
+| `docker-build` | Siempre | Construye las imágenes de la API y de `db-init` y valida los dos Compose. |
+| `newman-e2e` | Siempre | Levanta el stack con Compose, espera `/health` y ejecuta la colección Postman completa con Newman. |
+| `publish-images` | Push a `main` o tag `v*` | Publica `pruebatecnica-api` y `pruebatecnica-dbinit` en GHCR con SBOM y provenance. |
+| `release` | Tag `v*` | Crea el release de GitHub y adjunta evidencias, cobertura y digests. |
 
-Un job adicional, `docker-build`, construye las imágenes de la API y de `db-init` y valida la
-sintaxis de `docker-compose.yml`. Todas las actions de los workflows están fijadas por SHA y
-Dependabot las mantiene actualizadas.
+Gitleaks (`.github/workflows/secrets.yml`) y CodeQL (`.github/workflows/codeql.yml`) cubren el
+análisis de secretos y de código. Todas las actions están fijadas por SHA y Dependabot las mantiene
+actualizadas.
+
+### Artefactos
+
+Cada ejecución de `ci.yml` publica:
+
+| Artefacto | Contenido |
+|---|---|
+| `test-results` | Resultados TRX de unitarias, contrato e integración. |
+| `coverage` | Cobertura OpenCover usada por SonarCloud. |
+| `coverage-report` | Reporte HTML autocontenido y resumen de cobertura. |
+| `newman-report` | Resultado de la colección Postman en JSON y HTML. |
+| `image-digests` | Digests de las imágenes publicadas en GHCR. |
+
+Se descargan desde la pestaña **Actions** del workflow o desde el release.
+
+### Imágenes y release
+
+En cada push a `main` y en cada tag `v*` se publican:
+
+- `ghcr.io/xjapn03/pruebatecnica-api`
+- `ghcr.io/xjapn03/pruebatecnica-dbinit`
+
+Tags de imagen: `latest` en `main`, `1.0.0` y `1.0` en tags, y `sha-<commit>` en ambos casos.
+
+Si haces un fork, exporta `GHCR_OWNER` con tu usuario de GitHub para que
+`docker-compose.release.yml` apunte a tus imágenes.
+
+Para crear un release:
+
+```bash
+git tag -a v1.0.0 -m "PruebaTecnica v1.0.0"
+git push origin v1.0.0
+```
+
+El workflow crea el release con notas generadas y adjunta el paquete de evidencias
+(`release-evidence-v1.0.0.tar.gz`), `docker-compose.release.yml`, el reporte Newman, el reporte HTML
+de cobertura y los digests de las imágenes.
+
+Para levantar la versión publicada:
+
+```bash
+IMAGE_TAG=1.0.0 docker compose -f docker-compose.release.yml up -d
+```
+
+El Compose de release usa las imágenes de GHCR en lugar de compilar localmente. No hay despliegue a
+un servidor: la entrega continua publica imágenes, artefactos y releases verificables.
 
 ---
 
@@ -481,6 +531,7 @@ Dependabot las mantiene actualizadas.
 ├── Dockerfile
 ├── Dockerfile.dbinit
 ├── docker-compose.yml
+├── docker-compose.release.yml
 └── PruebaTecnica.sln
 ```
 
@@ -527,6 +578,7 @@ Reglas:
 - [x] Fase 7 — Docker y Docker Compose.
 - [x] Fase 8 — SonarCloud y gate de dependencias (entregado con la Fase 0, PR #11).
 - [x] Fase 9 — Documentación final y artefactos de GitHub.
+- [x] Entrega continua — TRX, cobertura HTML, Newman, imágenes GHCR y release por tag.
 
 La lista de verificación final está en
 [`docs/delivery-checklist.md`](docs/delivery-checklist.md).

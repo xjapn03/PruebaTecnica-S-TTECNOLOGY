@@ -33,6 +33,8 @@ identificador estable, un criterio de aceptación verificable, el issue que lo i
 6. **Validación manual**: se entrega `postman/` con una colección ordenada y un environment con las
    credenciales demo; RNF-03 exige que el flujo se ejecute sin editar requests. Las capturas viven en
    `docs/evidence/` y no incluyen secretos.
+7. **Entrega continua**: RNF-04 publica imágenes en GHCR, TRX, cobertura HTML y reporte Newman; el
+   release se crea con un tag `v*` y no despliega a un servidor.
 
 ## Trazabilidad
 

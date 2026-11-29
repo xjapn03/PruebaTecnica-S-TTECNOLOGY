@@ -14,6 +14,7 @@
 | RNF-01 | Ejecución local reproducible. | Dado un clon limpio, cuando se ejecuta un solo comando de Compose, entonces la API y la base quedan operativas. | #8 | Implementado |
 | RNF-02 | Pruebas contra SQL Server real. | Dado el CI, cuando corre la suite de integración, entonces usa Testcontainers con SQL Server y ejecuta `database.sql`. | #7 | Implementado |
 | RNF-03 | Validación manual reproducible. | Dado un evaluador, cuando importa la colección Postman y su environment, entonces ejecuta token, CRUD, validaciones, `401` y rate limit sin editar requests. | — | Implementado |
+| RNF-04 | Entrega continua verificable. | Dado un tag `v*`, cuando corre el workflow, entonces publica imágenes en GHCR, artefactos de pruebas/Newman y un release con evidencias. | — | Implementado |
 
 ## Notas
 
@@ -28,3 +29,5 @@
   las actions actualizadas.
 - RNF-03 se entrega con `postman/` (colección + environment) y las capturas de
   `docs/evidence/`; no sustituye la suite automatizada.
+- RNF-04 publica `ghcr.io/xjapn03/pruebatecnica-api` y `pruebatecnica-dbinit`, además de TRX,
+  cobertura HTML, reporte Newman y digests en cada tag `v*`.
