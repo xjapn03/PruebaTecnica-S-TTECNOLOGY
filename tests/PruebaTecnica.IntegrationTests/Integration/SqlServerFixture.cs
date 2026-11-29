@@ -1,0 +1,105 @@
+using System.Globalization;
+using Microsoft.Data.SqlClient;
+using Testcontainers.MsSql;
+
+namespace PruebaTecnica.IntegrationTests.Integration;
+
+public sealed class SqlServerFixture : IAsyncLifetime
+{
+    private const string DatabaseName = "PruebaTecnica";
+
+    private readonly MsSqlContainer _container =
+        new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+
+    public SqlServerApiFactory Factory { get; private set; } = null!;
+
+    public string ConnectionString => BuildConnectionString();
+
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync();
+
+        var script = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "database.sql"));
+
+        await SqlScriptRunner.ExecuteAsync(_container.GetConnectionString(), script);
+
+        Factory = new SqlServerApiFactory(ConnectionString);
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (Factory is not null)
+        {
+            await Factory.DisposeAsync();
+        }
+
+        await _container.DisposeAsync();
+    }
+
+    public async Task ResetDatabaseAsync()
+    {
+        await ExecuteAsync("DELETE FROM dbo.Productos;");
+    }
+
+    public async Task<int> CountProductosAsync()
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM dbo.Productos;";
+        var result = await command.ExecuteScalarAsync();
+        return Convert.ToInt32(result, CultureInfo.InvariantCulture);
+    }
+
+    public async Task<bool?> IsActivoAsync(int id)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Activo FROM dbo.Productos WHERE Id = @id;";
+        command.Parameters.AddWithValue("@id", id);
+        var result = await command.ExecuteScalarAsync();
+        return result is null or DBNull
+            ? null
+            : Convert.ToBoolean(result, CultureInfo.InvariantCulture);
+    }
+
+    public async Task<IReadOnlyList<string>> GetColumnNamesAsync()
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS " +
+            "WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'Productos' " +
+            "ORDER BY ORDINAL_POSITION;";
+
+        var columns = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            columns.Add(reader.GetString(0));
+        }
+
+        return columns;
+    }
+
+    private async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private string BuildConnectionString()
+    {
+        var builder = new SqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            InitialCatalog = DatabaseName
+        };
+        return builder.ConnectionString;
+    }
+}

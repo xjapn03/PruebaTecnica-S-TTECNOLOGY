@@ -12,7 +12,7 @@
 | RS-08 | Logs sin datos sensibles. | Dado un error, cuando se registra, entonces no se registran secretos ni datos personales; el cliente recibe un mensaje genérico. | #5 | Parcial |
 | RS-09 | SAST, SCA y escaneo de secretos. | Dado un push o PR, cuando corre el CI, entonces SonarCloud, SCA y el escaneo de secretos fallan ante hallazgos. | #9, #19 | Parcial |
 | RNF-01 | Ejecución local reproducible. | Dado un clon limpio, cuando se ejecuta un solo comando de Compose, entonces la API y la base quedan operativas. | #8 | Planificado |
-| RNF-02 | Pruebas contra SQL Server real. | Dado el CI, cuando corre la suite de integración, entonces usa Testcontainers con SQL Server y ejecuta `database.sql`. | #7 | Planificado |
+| RNF-02 | Pruebas contra SQL Server real. | Dado el CI, cuando corre la suite de integración, entonces usa Testcontainers con SQL Server y ejecuta `database.sql`. | #7 | Implementado |
 
 ## Notas
 
