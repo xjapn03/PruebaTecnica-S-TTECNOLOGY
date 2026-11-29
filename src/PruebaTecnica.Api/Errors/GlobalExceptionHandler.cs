@@ -61,7 +61,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         if (status == StatusCodes.Status500InternalServerError)
         {
-            _logger.LogError(exception, "Unhandled exception while processing {Path}", httpContext.Request.Path);
+            var sanitizedPath = SanitizeForLog(httpContext.Request.Path.Value);
+            _logger.LogError(exception, "Unhandled exception while processing {Path}", sanitizedPath);
         }
 
         httpContext.Response.StatusCode = status;
@@ -82,5 +83,16 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             ProblemDetails = problemDetails,
             Exception = exception
         });
+    }
+
+    private static string SanitizeForLog(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        return value.Replace("\r", string.Empty)
+            .Replace("\n", string.Empty);
     }
 }
