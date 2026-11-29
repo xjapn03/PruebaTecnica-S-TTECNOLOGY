@@ -48,8 +48,8 @@ Verificación final del repositorio antes de `develop -> main`.
 - [x] `docker-compose.release.yml` usa imágenes de GHCR y pasa `docker compose config`.
 - [x] `publish-images` publica la API y `db-init` en GHCR con SBOM y provenance.
 - [x] El job `release` adjunta evidencias, cobertura, Newman, Compose y digests en cada tag `v*`.
-- [ ] Primer tag `v1.0.0` pendiente después de fusionar #26 a `main`.
-- [ ] Packages de GHCR marcadas como públicas si el evaluador debe descargarlas sin login.
+- [x] Primer tag `v1.0.0` creado; release con imágenes y artefactos publicado.
+- [x] Packages de GHCR públicas (`pruebatecnica-api` y `pruebatecnica-dbinit`).
 
 ## 6. Trazabilidad
 
@@ -72,13 +72,13 @@ Verificación final del repositorio antes de `develop -> main`.
 | 8 | #11 | SonarCloud y gate de dependencias (incluido en el bootstrap) |
 | 9 | #25 | Documentación final y checklist |
 | Fix | #27 | Semillas alineadas al enunciado |
-| Release | #26 | `develop` → `main` (pendiente de merge y tag `v1.0.0`) |
+| Release | #26 | `develop` → `main` (fusionado; tag `v1.0.0`) |
 | Entrega | #28 | Colección Postman, environment y evidencias |
 | Entrega continua | #29 | Artefactos TRX/cobertura/Newman, GHCR y releases |
 
 Los PR de las fases 0–9, el fix de semillas, la entrega Postman y el pipeline de release (#29) se
-fusionaron con checks verdes. El PR #26 queda pendiente de fusionar a `main` y de crear el tag
-`v1.0.0`.
+fusionaron con checks verdes. El PR #26 se fusionó a `main` y se creó el tag `v1.0.0` con imágenes,
+cobertura HTML y reporte Newman.
 
 ## 8. Decisiones conscientes
 
