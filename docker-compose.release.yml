@@ -20,7 +20,7 @@ services:
     restart: unless-stopped
 
   db-init:
-    image: ghcr.io/${GHCR_OWNER:-xjapn03}/pruebatecnica-dbinit:${IMAGE_TAG:-latest}
+    image: ghcr.io/xjapn03/pruebatecnica-dbinit:${IMAGE_TAG:-latest}
     environment:
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is required}
       MSSQL_APP_PASSWORD: ${MSSQL_APP_PASSWORD:?MSSQL_APP_PASSWORD is required}
@@ -31,7 +31,7 @@ services:
     restart: "no"
 
   api:
-    image: ghcr.io/${GHCR_OWNER:-xjapn03}/pruebatecnica-api:${IMAGE_TAG:-latest}
+    image: ghcr.io/xjapn03/pruebatecnica-api:${IMAGE_TAG:-latest}
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTP_PORTS: "8080"
