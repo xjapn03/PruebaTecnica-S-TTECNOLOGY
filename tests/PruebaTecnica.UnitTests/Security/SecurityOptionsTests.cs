@@ -90,6 +90,62 @@ public sealed class SecurityOptionsTests
         Assert.IsType<InvalidOperationException>(exception);
     }
 
+    [Fact]
+    public void Validate_with_a_hash_below_the_minimum_iterations_throws()
+    {
+        // Arrange
+        var options = ValidOptions();
+        options.AuthPasswordHash = $"{PasswordHashPolicy.MinimumIterations - 1}:c2FsdA==:aGFzaA==";
+
+        // Act
+        var exception = Record.Exception(options.Validate);
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(exception);
+    }
+
+    [Fact]
+    public void Validate_with_a_malformed_hash_throws()
+    {
+        // Arrange
+        var options = ValidOptions();
+        options.AuthPasswordHash = "not-a-valid-hash";
+
+        // Act
+        var exception = Record.Exception(options.Validate);
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(exception);
+    }
+
+    [Fact]
+    public void Validate_with_an_invalid_known_proxy_throws()
+    {
+        // Arrange
+        var options = ValidOptions();
+        options.KnownProxies = ["not-an-ip"];
+
+        // Act
+        var exception = Record.Exception(options.Validate);
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(exception);
+    }
+
+    [Fact]
+    public void Validate_with_a_valid_known_proxy_does_not_throw()
+    {
+        // Arrange
+        var options = ValidOptions();
+        options.KnownProxies = ["172.18.0.1"];
+
+        // Act
+        var exception = Record.Exception(options.Validate);
+
+        // Assert
+        Assert.Null(exception);
+    }
+
     private static SecurityOptions ValidOptions()
     {
         return new SecurityOptions
@@ -99,7 +155,7 @@ public sealed class SecurityOptionsTests
             JwtAudience = "PruebaTecnicaTestsClients",
             JwtExpirationMinutes = 60,
             AuthUser = "admin",
-            AuthPasswordHash = "100000:c2FsdA==:aGFzaA=="
+            AuthPasswordHash = $"{PasswordHashPolicy.MinimumIterations}:c2FsdA==:aGFzaA=="
         };
     }
 }

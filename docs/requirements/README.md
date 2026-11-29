@@ -35,6 +35,9 @@ identificador estable, un criterio de aceptación verificable, el issue que lo i
    `docs/evidence/` y no incluyen secretos.
 7. **Entrega continua**: RNF-04 publica imágenes en GHCR, TRX, cobertura HTML y reporte Newman; el
    release se crea con un tag `v*` y no despliega a un servidor.
+8. **Superficie de red**: SQL Server se publica solo en `127.0.0.1:1433` y `ForwardedHeaders` solo
+   acepta `X-Forwarded-*` desde loopback o desde las IPs de `Security:KnownProxies`.
+9. **Hashing**: PBKDF2-SHA256 exige un mínimo de 600.000 iteraciones al verificar y al arrancar.
 
 ## Trazabilidad
 

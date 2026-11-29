@@ -36,7 +36,9 @@ Verificación final del repositorio antes de `develop -> main`.
 - [x] Sin secretos versionados; `.env` está en `.gitignore`.
 - [x] JWT HS256 con `iss`, `aud`, `exp`, `nbf`, firma y `ValidAlgorithms` estricto.
 - [x] Rate limit de 10 solicitudes por minuto en `/api/auth/token`.
-- [x] `AllowedHosts` por entorno, HTTPS/HSTS configurable y Swagger con flag.
+- [x] PBKDF2-SHA256 con mínimo 600.000 iteraciones; el arranque rechaza hashes más débiles.
+- [x] `AllowedHosts` por entorno, HTTPS/HSTS configurable, Swagger con flag y `ForwardedHeaders` solo desde proxies conocidos.
+- [x] SQL Server publicado solo en `127.0.0.1:1433`.
 - [x] Login de aplicación `pruebatecnica_app` con `SELECT`, `INSERT` y `UPDATE` sobre `dbo.Productos` y `DENY DELETE`; `sa` solo para `db-init`.
 - [x] 500 genérico sin stack traces ni detalles de SQL Server.
 - [x] Gitleaks con allowlist explícita para credenciales demo y fixtures de prueba.

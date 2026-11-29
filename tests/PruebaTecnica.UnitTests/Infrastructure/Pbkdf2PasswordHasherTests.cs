@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using PruebaTecnica.Application.Security;
 using PruebaTecnica.Infrastructure.Security;
 
 namespace PruebaTecnica.UnitTests.Infrastructure;
@@ -50,11 +51,39 @@ public sealed class Pbkdf2PasswordHasherTests
         Assert.False(result);
     }
 
-    private static string CreateHash(string password)
+    [Fact]
+    public void Verify_with_iterations_below_the_minimum_returns_false()
+    {
+        // Arrange
+        const string password = "Admin123!";
+        var storedHash = CreateHash(password, PasswordHashPolicy.MinimumIterations - 1);
+
+        // Act
+        var result = _hasher.Verify(password, storedHash);
+
+        // Assert
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void Verify_with_the_minimum_iterations_returns_true()
+    {
+        // Arrange
+        const string password = "Admin123!";
+        var storedHash = CreateHash(password, PasswordHashPolicy.MinimumIterations);
+
+        // Act
+        var result = _hasher.Verify(password, storedHash);
+
+        // Assert
+        Assert.True(result);
+    }
+
+    private static string CreateHash(string password, int? iterations = null)
     {
         var salt = Encoding.UTF8.GetBytes("unit-test-salt");
-        const int iterations = 100000;
-        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, 32);
-        return $"{iterations}:{Convert.ToBase64String(salt)}:{Convert.ToBase64String(hash)}";
+        var effectiveIterations = iterations ?? PasswordHashPolicy.MinimumIterations;
+        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, effectiveIterations, HashAlgorithmName.SHA256, 32);
+        return $"{effectiveIterations}:{Convert.ToBase64String(salt)}:{Convert.ToBase64String(hash)}";
     }
 }
