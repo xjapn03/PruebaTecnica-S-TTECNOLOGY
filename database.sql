@@ -28,9 +28,9 @@ GO
 INSERT INTO dbo.Productos (Nombre, Descripcion, Precio, Stock, Activo, FechaCreacion)
 SELECT semilla.Nombre, semilla.Descripcion, semilla.Precio, semilla.Stock, 1, GETUTCDATE()
 FROM (VALUES
-    ('Laptop', 'Laptop de 14 pulgadas', 1200.00, 10),
-    ('Mouse', 'Mouse inalambrico', 25.00, 50),
-    ('Teclado', 'Teclado mecanico', 80.00, 30)
+    ('Laptop Lenovo', 'Laptop empresarial', 2500000.00, 10),
+    ('Mouse Logitech', 'Mouse inalambrico', 85000.00, 25),
+    ('Teclado Mecánico', 'Teclado mecánico RGB', 250000.00, 15)
 ) AS semilla (Nombre, Descripcion, Precio, Stock)
 WHERE NOT EXISTS (
     SELECT 1
