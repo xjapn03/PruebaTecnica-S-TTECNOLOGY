@@ -160,12 +160,14 @@ confiable y `Encrypt=True;TrustServerCertificate=False`.
 ## Endpoints
 
 Todas las rutas de negocio viven bajo `/api`. Las lecturas son públicas y las escrituras requieren
-el JWT emitido por `POST /api/auth/token`; `/health` queda fuera del contrato de negocio.
+el JWT emitido por `POST /api/auth/token`; `/health` queda fuera del contrato de negocio. La única
+lectura protegida es el listado con `?incluirInactivos=true`.
 
 | Método | Ruta | Auth | Resultado | Descripción |
 |---|---|---|---|---|
 | POST | `/api/auth/token` | Público | `200` / `401` | Emite un JWT válido por 60 minutos |
 | GET | `/api/productos` | Público | `200` | Lista productos activos |
+| GET | `/api/productos?incluirInactivos=true` | JWT | `200` / `401` | Lista también los inactivos |
 | GET | `/api/productos/{id}` | Público | `200` / `404` | Obtiene un producto activo |
 | POST | `/api/productos` | JWT | `201` + `Location` / `400` / `401` | Crea un producto |
 | PUT | `/api/productos/{id}` | JWT | `200` / `400` / `401` / `404` | Actualiza un producto activo |
@@ -214,8 +216,10 @@ evaluador encuentre rápido cada pieza:
 
 ## Autenticación
 
-Las lecturas son públicas. Las escrituras requieren un JWT emitido por `POST /api/auth/token`.
-El endpoint de token tiene rate limit de ventana fija (10 solicitudes por minuto y por IP).
+Las lecturas son públicas, salvo `GET /api/productos?incluirInactivos=true`, que requiere JWT para
+no exponer productos eliminados lógicamente. Las escrituras requieren un JWT emitido por
+`POST /api/auth/token`. El endpoint de token tiene rate limit de ventana fija (10 solicitudes por
+minuto y por IP).
 
 ```mermaid
 sequenceDiagram
@@ -281,7 +285,7 @@ flowchart LR
 
 | Riesgo | Mitigación actual |
 |---|---|
-| A01 Broken Access Control | JWT obligatorio en POST/PUT/DELETE; lecturas públicas; Swagger `Authorize` configurado. |
+| A01 Broken Access Control | JWT obligatorio en POST/PUT/DELETE y en `?incluirInactivos=true`; lecturas públicas; Swagger `Authorize` configurado. |
 | A02 Cryptographic Failures | HMAC-SHA256, clave de 32+ bytes fuera del repositorio y PBKDF2 para credenciales. |
 | A03 Injection | EF Core con LINQ y consultas parametrizadas; sin concatenación de SQL. |
 | A04 Insecure Design | Invariantes en el dominio y validación de formato en DTOs. |

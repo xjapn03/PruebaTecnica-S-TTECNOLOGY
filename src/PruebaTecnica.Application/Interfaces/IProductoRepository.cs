@@ -4,7 +4,7 @@ namespace PruebaTecnica.Application.Interfaces;
 
 public interface IProductoRepository
 {
-    Task<IReadOnlyList<Producto>> ListarActivosAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<Producto>> ListarAsync(bool incluirInactivos, CancellationToken ct = default);
 
     Task<Producto?> ObtenerActivoPorIdAsync(int id, CancellationToken ct = default);
 

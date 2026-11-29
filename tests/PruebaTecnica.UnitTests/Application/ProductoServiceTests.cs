@@ -29,6 +29,26 @@ public sealed class ProductoServiceTests
     }
 
     [Fact]
+    public async Task ListarAsync_ConIncluirInactivos_DevuelveTambienInactivos()
+    {
+        // Arrange
+        var repository = new FakeProductoRepository();
+        var activo = Producto.Crear("Monitor", null, 950000m, 8);
+        var inactivo = Producto.Crear("Mouse", null, 85000m, 25);
+        inactivo.Desactivar();
+        repository.Seed(activo, inactivo);
+        var service = CrearServicio(repository);
+
+        // Act
+        var result = await service.ListarAsync(incluirInactivos: true);
+
+        // Assert
+        Assert.Equal(2, result.Count);
+        Assert.Contains(result, dto => dto.Nombre == "Monitor" && dto.Activo);
+        Assert.Contains(result, dto => dto.Nombre == "Mouse" && !dto.Activo);
+    }
+
+    [Fact]
     public async Task ObtenerPorIdAsync_CuandoExiste_DevuelveDto()
     {
         // Arrange

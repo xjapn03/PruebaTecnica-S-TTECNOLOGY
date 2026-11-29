@@ -1,4 +1,5 @@
 using PruebaTecnica.Application.DTOs;
+using PruebaTecnica.Application.Exceptions;
 using PruebaTecnica.Application.Services;
 
 namespace PruebaTecnica.Api.Endpoints;
@@ -9,13 +10,22 @@ public static class ProductoEndpoints
     {
         var group = endpoints.MapGroup("/api/productos").WithTags("Productos");
 
-        group.MapGet("", async (ProductoService service, CancellationToken ct) =>
+        group.MapGet("", async (bool? incluirInactivos, ProductoService service, HttpContext httpContext, CancellationToken ct) =>
             {
-                var productos = await service.ListarAsync(ct);
+                var includeInactive = incluirInactivos ?? false;
+
+                if (includeInactive && httpContext.User.Identity?.IsAuthenticated != true)
+                {
+                    httpContext.Response.Headers.WWWAuthenticate = "Bearer";
+                    throw new UnauthorizedException("Se requiere autenticación para consultar productos inactivos.");
+                }
+
+                var productos = await service.ListarAsync(includeInactive, ct);
                 return Results.Ok(productos);
             })
             .WithName("ListarProductos")
-            .Produces<IReadOnlyList<ProductoDto>>();
+            .Produces<IReadOnlyList<ProductoDto>>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapGet("/{id:int}", async (int id, ProductoService service, CancellationToken ct) =>
             {

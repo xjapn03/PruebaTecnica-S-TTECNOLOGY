@@ -17,9 +17,9 @@ public sealed class ProductoService
         _validator = validator;
     }
 
-    public async Task<IReadOnlyList<ProductoDto>> ListarAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<ProductoDto>> ListarAsync(bool incluirInactivos = false, CancellationToken ct = default)
     {
-        var productos = await _repository.ListarActivosAsync(ct);
+        var productos = await _repository.ListarAsync(incluirInactivos, ct);
         return productos.Select(ProductoDto.FromEntity).ToList();
     }
 

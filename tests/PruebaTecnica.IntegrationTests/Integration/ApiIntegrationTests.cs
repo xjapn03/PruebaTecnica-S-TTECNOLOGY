@@ -213,6 +213,38 @@ public sealed class ApiIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetProductos_with_incluirInactivos_returns_soft_deleted_rows()
+    {
+        // Arrange
+        var created = await CreateProductoAsync("Temporal");
+        var deleteResponse = await _client.DeleteAsync($"/api/productos/{created.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        // Act
+        var response = await _client.GetAsync("/api/productos?incluirInactivos=true");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var producto = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(created.Id, producto.GetProperty("id").GetInt32());
+        Assert.False(producto.GetProperty("activo").GetBoolean());
+    }
+
+    [Fact]
+    public async Task GetProductos_with_incluirInactivos_without_a_token_returns_401()
+    {
+        // Arrange
+        using var anonymous = _fixture.Factory.CreateClient();
+
+        // Act
+        var response = await anonymous.GetAsync("/api/productos?incluirInactivos=true");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Token_endpoint_issues_a_token_that_can_write_to_sql_server()
     {
         // Arrange
