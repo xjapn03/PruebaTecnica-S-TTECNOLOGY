@@ -38,3 +38,18 @@
   `docs/evidence/`; no sustituye la suite automatizada.
 - RNF-04 publica `ghcr.io/xjapn03/pruebatecnica-api` y `pruebatecnica-dbinit`, además de TRX,
   cobertura HTML, reporte Newman y digests en cada tag `v*`.
+
+## OWASP Top 10 — estado actual
+
+| Riesgo | Mitigación actual |
+|---|---|
+| A01 Broken Access Control | JWT obligatorio en POST/PUT/DELETE y en `?incluirInactivos=true`; lecturas públicas; Swagger `Authorize` configurado. |
+| A02 Cryptographic Failures | HMAC-SHA256, clave de 32+ bytes fuera del repositorio y PBKDF2-SHA256 con 600.000 iteraciones como mínimo. |
+| A03 Injection | EF Core con LINQ y consultas parametrizadas; sin concatenación de SQL. |
+| A04 Insecure Design | Invariantes en el dominio y validación de formato en DTOs. |
+| A05 Security Misconfiguration | ProblemDetails, 500 genérico sin stack traces, cabeceras de seguridad, `AllowedHosts` por entorno, HTTPS/HSTS configurable, `ForwardedHeaders` solo desde proxies conocidos, Swagger con flag, SQL Server en loopback y login de aplicación con permisos mínimos. |
+| A06 Vulnerable and Outdated Components | `dotnet list package --vulnerable --include-transitive` en CI y Dependabot para actions y paquetes. |
+| A07 Identification and Authentication Failures | Token de 60 minutos, validación de firma/algoritmo/claims, errores genéricos y rate limit en `/api/auth/token`. |
+| A08 Software and Data Integrity Failures | Gitleaks sobre el historial, CodeQL para C#, actions fijadas por SHA y SBOM/provenance en las imágenes de GHCR. |
+| A09 Security Logging and Monitoring Failures | Errores inesperados registrados en servidor sin secretos; el cliente solo recibe un mensaje genérico. |
+| A10 SSRF | No aplica: la API no consume URLs externas. |

@@ -28,7 +28,7 @@ Verificación final del repositorio antes de `develop -> main`.
 
 - [x] `postman/README.md` documenta importación, orden, resultados y solución de problemas.
 - [x] Capturas 01–13 añadidas a `docs/evidence/` con los nombres exactos.
-- [x] Galería de evidencias integrada en el README.
+- [x] Galería completa en `docs/evidence/README.md` y muestra de evidencias en el README.
 - [x] Ninguna captura muestra tokens completos, contraseñas ni cadenas de conexión.
 
 ## 4. Seguridad
