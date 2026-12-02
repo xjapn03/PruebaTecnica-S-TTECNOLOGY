@@ -1,13 +1,13 @@
 # Prueba Técnica — CRUD de Productos (.NET 10 + SQL Server)
 
-[![CI](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY/actions/workflows/ci.yml) [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=xjapn03_PruebaTecnica-S-TTECNOLOGY&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=xjapn03_PruebaTecnica-S-TTECNOLOGY)
+[![CI](https://github.com/xjapn03/dotnet-enterprise-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xjapn03/dotnet-enterprise-api/actions/workflows/ci.yml) [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=xjapn03_dotnet-enterprise-api&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=xjapn03_dotnet-enterprise-api)
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white) ![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-Minimal_APIs-512BD4?logo=dotnet&logoColor=white) ![EF Core](https://img.shields.io/badge/EF_Core-10-512BD4?logo=dotnet&logoColor=white) ![SQL Server](https://img.shields.io/badge/SQL_Server-2022-CC2927?logo=microsoftsqlserver&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white) ![xUnit](https://img.shields.io/badge/xUnit-125_tests-5E5E5E) ![OpenAPI](https://img.shields.io/badge/OpenAPI-Swagger-85EA2D?logo=swagger&logoColor=black) ![Postman](https://img.shields.io/badge/Postman-Collection-FF6C37?logo=postman&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
 
 API REST para la gestión de productos con eliminación lógica, validaciones de negocio y Swagger.
 Implementa el enunciado de la prueba técnica para el perfil **Junior .NET + SQL**.
 
-- **Repositorio:** https://github.com/xjapn03/PruebaTecnica-S-TTECNOLOGY
+- **Repositorio:** https://github.com/xjapn03/dotnet-enterprise-api
 - **Base de datos:** [`database.sql`](database.sql)
 - **Documentación ampliada:** [arquitectura](docs/architecture.md) · [seguridad](docs/requirements/security.md) · [CI/CD](docs/ci-cd.md) · [evidencias](docs/evidence/README.md)
 
